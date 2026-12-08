@@ -1,0 +1,19 @@
+# Tajne
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node / React
+node_modules/
+dist/
+
+# Upload-ovane slike
+uploads/
+
+# Editori
+.idea/
+.vscode/
