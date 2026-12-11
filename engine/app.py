@@ -1,7 +1,9 @@
 from flask import Flask
 
 from config import Config
+from extensions import sock
 from routes.health import health_bp
+import sockets.admin_ws  # noqa: F401  (registruje WebSocket rutu /ws/admin)
 
 
 def create_app(config_class=Config):
@@ -11,6 +13,9 @@ def create_app(config_class=Config):
 
     # Svaki deo aplikacije je svoj Blueprint
     app.register_blueprint(health_bp)
+
+    # WebSocket (flask-sock)
+    sock.init_app(app)
 
     return app
 
