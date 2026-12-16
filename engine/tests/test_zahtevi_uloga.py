@@ -1,0 +1,74 @@
+import pytest
+
+from services.zahtevi_uloga import (
+    NA_CEKANJU,
+    ODBIJEN,
+    ODOBREN,
+    nova_uloga,
+    obradi_odluku,
+    poruka_za_admine,
+    proveri_moze_da_posalje,
+)
+
+
+def test_ribolovac_bez_zahteva_moze_da_posalje():
+    assert proveri_moze_da_posalje("ribolovac", ima_zahtev_na_cekanju=False) is None
+
+
+@pytest.mark.parametrize("uloga", ["autor", "admin"])
+def test_samo_ribolovac_moze_da_posalje(uloga):
+    with pytest.raises(ValueError):
+        proveri_moze_da_posalje(uloga, ima_zahtev_na_cekanju=False)
+
+
+def test_ne_moze_dva_zahteva_na_cekanju():
+    with pytest.raises(ValueError):
+        proveri_moze_da_posalje("ribolovac", ima_zahtev_na_cekanju=True)
+
+
+def test_odobravanje():
+    assert obradi_odluku(NA_CEKANJU, ODOBREN) == (ODOBREN, None)
+
+
+def test_odobravanje_ne_cuva_razlog():
+    assert obradi_odluku(NA_CEKANJU, ODOBREN, "nebitno") == (ODOBREN, None)
+
+
+def test_odbijanje_sa_razlogom():
+    assert obradi_odluku(NA_CEKANJU, ODBIJEN, "  Nema dovoljno podataka. ") == (
+        ODBIJEN,
+        "Nema dovoljno podataka.",
+    )
+
+
+@pytest.mark.parametrize("razlog", [None, "", "   ", 5])
+def test_odbijanje_bez_razloga_se_odbija(razlog):
+    with pytest.raises(ValueError):
+        obradi_odluku(NA_CEKANJU, ODBIJEN, razlog)
+
+
+@pytest.mark.parametrize("odluka", ["da", "", None, "na_cekanju"])
+def test_nepoznata_odluka(odluka):
+    with pytest.raises(ValueError):
+        obradi_odluku(NA_CEKANJU, odluka, "razlog")
+
+
+@pytest.mark.parametrize("status", [ODOBREN, ODBIJEN])
+def test_obradjen_zahtev_ne_moze_ponovo(status):
+    with pytest.raises(ValueError):
+        obradi_odluku(status, ODOBREN)
+
+
+def test_nova_uloga():
+    assert nova_uloga(ODOBREN) == "autor"
+    assert nova_uloga(ODBIJEN) == "ribolovac"
+
+
+def test_poruka_za_admine():
+    assert poruka_za_admine(3, 7, "Pera", "2026-12-16T12:00:00") == {
+        "tip": "nov_zahtev_za_ulogu",
+        "zahtev_id": 3,
+        "korisnik_id": 7,
+        "ime": "Pera",
+        "vreme": "2026-12-16T12:00:00",
+    }

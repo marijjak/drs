@@ -1,6 +1,9 @@
 import json
 import threading
 
+from flask import request
+
+import auth_veza
 from extensions import sock
 
 # Svi trenutno otvoreni admin WebSocket-i.
@@ -9,10 +12,21 @@ admin_sockets = []
 admin_sockets_lock = threading.Lock()
 
 
+def je_admin_token(token):
+    """True samo ako token pripada prijavljenom administratoru."""
+    if not token:
+        return False
+    korisnik = auth_veza.korisnik_iz_tokena(token)
+    return korisnik is not None and korisnik.uloga == "admin"
+
+
 @sock.route("/ws/admin")
 def admin_ws(ws):
-    # TODO (kad Lana doda JWT): pročitati token iz ?token=..., proveriti ga
-    # i da je korisnik admin; ako nije, ws.close() i return.
+    # Klijent šalje JWT kao ?token=..., jer browser ne može da doda zaglavlje WebSocket-u.
+    if not je_admin_token(request.args.get("token")):
+        ws.close(reason=1008, message="Samo za administratore.")
+        return
+
     with admin_sockets_lock:
         admin_sockets.append(ws)
     try:

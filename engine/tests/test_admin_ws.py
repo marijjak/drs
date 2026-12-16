@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from sockets import admin_ws
 
 
@@ -41,3 +43,23 @@ def test_ruta_ws_admin_postoji():
     rute = [r.rule for r in create_app().url_map.iter_rules()]
 
     assert "/ws/admin" in rute
+
+
+class LazniKorisnik:
+    def __init__(self, uloga):
+        self.uloga = uloga
+
+
+@pytest.mark.parametrize("uloga, ocekivano", [("admin", True), ("autor", False), ("ribolovac", False)])
+def test_ws_admin_pusta_samo_admina(monkeypatch, uloga, ocekivano):
+    import auth_veza
+    monkeypatch.setattr(auth_veza, "korisnik_iz_tokena", lambda token: LazniKorisnik(uloga))
+    assert admin_ws.je_admin_token("neki-token") is ocekivano
+
+
+def test_ws_admin_odbija_bez_tokena_ili_sa_losim_tokenom(monkeypatch):
+    import auth_veza
+    monkeypatch.setattr(auth_veza, "korisnik_iz_tokena", lambda token: None)
+    assert admin_ws.je_admin_token(None) is False
+    assert admin_ws.je_admin_token("") is False
+    assert admin_ws.je_admin_token("los-token") is False
