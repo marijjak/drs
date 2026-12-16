@@ -41,9 +41,11 @@ def obradi_odluku(trenutni_status, odluka, razlog=None):
     return ODOBREN, None
 
 
-def nova_uloga(status):
-    """Uloga koju korisnik dobija posle odluke (ostaje ribolovac ako je odbijen)."""
-    return ULOGA_AUTOR if status == ODOBREN else ULOGA_RIBOLOVAC
+def nova_uloga(status, trenutna_uloga):
+    """Uloga posle odluke: samo odobren ribolovac postaje autor, inače se uloga ne menja."""
+    if status == ODOBREN and trenutna_uloga == ULOGA_RIBOLOVAC:
+        return ULOGA_AUTOR
+    return trenutna_uloga
 
 
 def poruka_za_admine(zahtev_id, korisnik_id, ime, vreme=None):

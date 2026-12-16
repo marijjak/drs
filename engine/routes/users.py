@@ -2,12 +2,14 @@
 
 from flask import Blueprint, current_app, jsonify, request
 from marshmallow import ValidationError
+from sqlalchemy.exc import IntegrityError
 
 import auth_veza
 from extensions import db
 from models.role_request import RoleRequest
 from schemas.profil import ProfilSchema
 from services.slike import proveri_sliku, sacuvaj_sliku
+from services.vreme import utc_iso
 from services.zahtevi_uloga import NA_CEKANJU, poruka_za_admine, proveri_moze_da_posalje
 from sockets.admin_ws import notify_admins
 
@@ -82,12 +84,17 @@ def zatrazi_ulogu_autora():
     except ValueError as e:
         return jsonify({"greska": str(e)}), 400
 
-    zahtev = RoleRequest(user_id=korisnik.id)
+    zahtev = RoleRequest(user_id=korisnik.id, na_cekanju_za=korisnik.id)
     db.session.add(zahtev)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Drugi zahtev je stigao između provere iznad i upisa, pa ga je baza odbila.
+        db.session.rollback()
+        return jsonify({"greska": "Već imate zahtev koji čeka odluku administratora."}), 400
 
     # Admini koji imaju otvorenu stranicu sa zahtevima vide ga odmah.
     notify_admins(poruka_za_admine(
-        zahtev.id, korisnik.id, f"{korisnik.ime} {korisnik.prezime}", zahtev.datum_zahteva.isoformat()
+        zahtev.id, korisnik.id, f"{korisnik.ime} {korisnik.prezime}", utc_iso(zahtev.datum_zahteva)
     ))
     return jsonify(zahtev.to_dict()), 201
