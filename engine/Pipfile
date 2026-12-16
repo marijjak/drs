@@ -6,6 +6,8 @@ name = "pypi"
 [packages]
 flask = "*"
 flask-sock = "*"
+flask-sqlalchemy = "*"
+marshmallow = ">=3.20,<4"
 
 [dev-packages]
 pytest = "*"
