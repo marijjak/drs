@@ -60,8 +60,14 @@ def test_obradjen_zahtev_ne_moze_ponovo(status):
 
 
 def test_nova_uloga():
-    assert nova_uloga(ODOBREN) == "autor"
-    assert nova_uloga(ODBIJEN) == "ribolovac"
+    assert nova_uloga(ODOBREN, "ribolovac") == "autor"
+    assert nova_uloga(ODBIJEN, "ribolovac") == "ribolovac"
+
+
+@pytest.mark.parametrize("status", [ODOBREN, ODBIJEN])
+@pytest.mark.parametrize("uloga", ["autor", "admin"])
+def test_odluka_ne_spusta_ulogu(status, uloga):
+    assert nova_uloga(status, uloga) == uloga
 
 
 def test_poruka_za_admine():

@@ -60,7 +60,8 @@ def zahtevi_za_ulogu():
 @admin_bp.put("/role-requests/<int:zahtev_id>")
 @auth_veza.role_required(ULOGA_ADMIN)
 def odluci_o_zahtevu(zahtev_id):
-    zahtev = db.session.get(RoleRequest, zahtev_id)
+    # Zaključava red do commita, da dva admina ne odluče istovremeno o istom zahtevu.
+    zahtev = db.session.get(RoleRequest, zahtev_id, with_for_update=True)
     if zahtev is None:
         return jsonify({"greska": "Zahtev ne postoji."}), 404
     try:
@@ -72,10 +73,11 @@ def odluci_o_zahtevu(zahtev_id):
         return jsonify({"greska": str(e)}), 400
 
     zahtev.status = status
+    zahtev.na_cekanju_za = None
     zahtev.razlog_odbijanja = razlog
     zahtev.datum_odluke = datetime.utcnow()
     korisnik = db.session.get(auth_veza.user_model(), zahtev.user_id)
-    korisnik.uloga = nova_uloga(status)
+    korisnik.uloga = nova_uloga(status, korisnik.uloga)
     db.session.commit()
     # Posle KT1: korisniku mejl "odobreno" ili "odbijeno: razlog" (Lanin send_email, u procesu).
     return jsonify(zahtev.to_dict())

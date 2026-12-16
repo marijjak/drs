@@ -38,9 +38,9 @@ let mockKorisnici = [
 ];
 let mockZahtevi = [
   { id: 1, user_id: 3, ime: "Jovana Jović", email: "jovana@primer.rs", status: "odobren",
-    razlog_odbijanja: null, datum_zahteva: "2026-12-10T10:00:00", datum_odluke: "2026-12-11T09:00:00" },
+    razlog_odbijanja: null, datum_zahteva: "2026-12-10T10:00:00+00:00", datum_odluke: "2026-12-11T09:00:00+00:00" },
   { id: 2, user_id: 4, ime: "Mika Mikić", email: "mika@primer.rs", status: "na_cekanju",
-    razlog_odbijanja: null, datum_zahteva: "2026-12-15T18:30:00", datum_odluke: null },
+    razlog_odbijanja: null, datum_zahteva: "2026-12-15T18:30:00+00:00", datum_odluke: null },
 ];
 
 // ---------- profil ----------

@@ -1,7 +1,10 @@
 import json
+from datetime import datetime, timedelta
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
+from extensions import db
 from models.role_request import RoleRequest
 from sockets import admin_ws
 
@@ -167,6 +170,74 @@ def test_vec_obradjen_zahtev_ne_moze_ponovo(client, prijava, napravi_korisnika):
     )
 
     assert odgovor.status_code == 400
+
+
+def test_odbijanje_drugog_zahteva_ne_oduzima_ulogu_autora(client, prijava, napravi_korisnika):
+    ribolovac, prvi_id = _zahtev(client, prijava, napravi_korisnika)
+    # Dupli zahtev koji je nekako već u bazi (na_cekanju_za je prazno, pa ga unique ne zaustavlja).
+    drugi = RoleRequest(user_id=ribolovac.id)
+    db.session.add(drugi)
+    db.session.commit()
+
+    client.put(f"/api/admin/role-requests/{prvi_id}", json={"odluka": "odobren"})
+    odgovor = client.put(
+        f"/api/admin/role-requests/{drugi.id}", json={"odluka": "odbijen", "razlog": "Duplikat."}
+    )
+
+    assert odgovor.status_code == 200
+    assert ribolovac.uloga == "autor"
+
+
+def test_baza_ne_dozvoljava_dva_zahteva_na_cekanju(napravi_korisnika):
+    korisnik = napravi_korisnika()
+    db.session.add(RoleRequest(user_id=korisnik.id, na_cekanju_za=korisnik.id))
+    db.session.commit()
+
+    db.session.add(RoleRequest(user_id=korisnik.id, na_cekanju_za=korisnik.id))
+    with pytest.raises(IntegrityError):
+        db.session.commit()
+    db.session.rollback()
+
+
+def test_istovremeni_dupli_zahtev_vraca_400(client, prijava, napravi_korisnika, monkeypatch):
+    prijava(napravi_korisnika())
+    client.post("/api/users/me/role-request")
+    # Kao da je provera prošla pre nego što je prvi zahtev upisan.
+    monkeypatch.setattr("routes.users.proveri_moze_da_posalje", lambda *args: None)
+
+    odgovor = client.post("/api/users/me/role-request")
+
+    assert odgovor.status_code == 400
+    assert "greska" in odgovor.json
+    assert RoleRequest.query.count() == 1
+
+
+def test_posle_odbijanja_moze_nov_zahtev(client, prijava, napravi_korisnika):
+    ribolovac, zahtev_id = _zahtev(client, prijava, napravi_korisnika)
+    client.put(f"/api/admin/role-requests/{zahtev_id}", json={"odluka": "odbijen", "razlog": "x"})
+    prijava(ribolovac)
+
+    assert client.post("/api/users/me/role-request").status_code == 201
+
+
+def _je_sada_u_utc(tekst):
+    vreme = datetime.fromisoformat(tekst)
+    return vreme.utcoffset() == timedelta(0) and abs(vreme.replace(tzinfo=None) - datetime.utcnow()) < timedelta(minutes=1)
+
+
+def test_vremena_se_salju_sa_utc_zonom(client, prijava, napravi_korisnika):
+    socket = LazniSocket()
+    admin_ws.admin_sockets[:] = [socket]
+    _, zahtev_id = _zahtev(client, prijava, napravi_korisnika)
+    admin_ws.admin_sockets[:] = []
+
+    iz_liste = client.get("/api/admin/role-requests").json[0]
+    odluka = client.put(f"/api/admin/role-requests/{zahtev_id}", json={"odluka": "odobren"}).json
+
+    assert _je_sada_u_utc(json.loads(socket.poslato[0])["vreme"])
+    assert _je_sada_u_utc(iz_liste["datum_zahteva"])
+    assert iz_liste["datum_odluke"] is None
+    assert _je_sada_u_utc(odluka["datum_odluke"])
 
 
 def test_lista_zahteva_sa_filterom(client, prijava, napravi_korisnika):
