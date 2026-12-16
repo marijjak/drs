@@ -8,9 +8,15 @@ flask = "*"
 flask-sock = "*"
 flask-sqlalchemy = "*"
 marshmallow = ">=3.20,<4"
+flask-jwt-extended = "*"
+flask-cors = "*"
+redis = "*"
+mysql-connector-python = "*"
+gunicorn = "*"
 
 [dev-packages]
 pytest = "*"
+fakeredis = "*"
 
 [requires]
 python_version = "3.9"

@@ -1,29 +1,7 @@
-// API pozivi za profil i admin stranice (Marija).
-//
-// Dok engine nema bazu i prijavu (Lana), MOCK = true vraća lažne podatke,
-// pa se stranice mogu razvijati i gledati. Kad backend proradi: MOCK = false.
-// TODO (Lana): uskladiti API_URL i gde se čuva JWT (ovde: localStorage "token").
+import { API_URL, posaljiZahtev as zahtev, uzmiToken } from "./klijent";
 
-export const MOCK = true;
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+export const MOCK = false;
 const WS_URL = API_URL.replace(/^http/, "ws");
-
-function token() {
-  return localStorage.getItem("token");
-}
-
-async function zahtev(metoda, putanja, telo, jeFormData = false) {
-  const zaglavlja = { Authorization: `Bearer ${token()}` };
-  if (telo && !jeFormData) zaglavlja["Content-Type"] = "application/json";
-  const odgovor = await fetch(API_URL + putanja, {
-    method: metoda,
-    headers: zaglavlja,
-    body: jeFormData ? telo : telo ? JSON.stringify(telo) : undefined,
-  });
-  const podaci = odgovor.status === 204 ? null : await odgovor.json();
-  if (!odgovor.ok) throw { status: odgovor.status, ...podaci };
-  return podaci;
-}
 
 // ---------- lažni podaci ----------
 const pauza = (ms = 300) => new Promise((r) => setTimeout(r, ms));
@@ -63,7 +41,7 @@ export async function postaviSliku(fajl) {
   if (MOCK) return pauza().then(() => ({ slika: URL.createObjectURL(fajl) }));
   const forma = new FormData();
   forma.append("slika", fajl);
-  return zahtev("POST", "/api/users/me/image", forma, true);
+  return zahtev("POST", "/api/users/me/image", forma);
 }
 
 export function urlSlike(slika) {
@@ -135,7 +113,7 @@ export function slusajNoveZahteve(naNovZahtev) {
     }, 15000);
     return () => clearInterval(tajmer);
   }
-  const ws = new WebSocket(`${WS_URL}/ws/admin?token=${encodeURIComponent(token())}`);
+  const ws = new WebSocket(`${WS_URL}/ws/admin?token=${encodeURIComponent(uzmiToken())}`);
   ws.onmessage = (dogadjaj) => {
     const poruka = JSON.parse(dogadjaj.data);
     if (poruka.tip === "nov_zahtev_za_ulogu") naNovZahtev(poruka);

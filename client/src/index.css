@@ -1,0 +1,67 @@
+:root {
+  --voda: #0f4c5c;
+  --voda-tamna: #0a3742;
+  --podloga: #eef4f3;
+  --papir: #ffffff;
+  --tekst: #15282d;
+  --tiho: #52686d;
+  --linija: #c5d5d4;
+  --greska: #a92d20;
+  --uspeh: #1f6b45;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--tekst);
+  background: var(--podloga);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 16px; text-wrap: balance; }
+a { color: var(--voda); }
+
+.zaglavlje { background: var(--voda); color: #fff; }
+.zaglavlje > .greska { margin: 0; padding: 8px 16px; background: #fff; }
+.navigacija {
+  max-width: 960px; margin: 0 auto; padding: 12px 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
+}
+.navigacija a { color: #fff; text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+.navigacija a:hover, .navigacija a.active { border-bottom-color: #fff; }
+.navigacija .logo { font-weight: 700; border: 0; }
+.razmak { flex: 1; }
+.ime small { opacity: 0.8; }
+
+button, .dugme {
+  display: inline-block; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+  padding: 9px 18px; border: 1px solid var(--voda); border-radius: 6px;
+  background: var(--voda); color: #fff;
+}
+button:hover:not(:disabled), .dugme:hover { background: var(--voda-tamna); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.sekundarno { background: #fff; color: var(--voda); }
+button.sekundarno:hover:not(:disabled), .dugme.sekundarno:hover { background: #dfeae9; }
+:focus-visible { outline: 3px solid #e09f3e; outline-offset: 2px; }
+
+input, select, textarea {
+  font: inherit; color: inherit; background: #fff; max-width: 100%;
+  padding: 9px 10px; border: 1px solid var(--linija); border-radius: 6px;
+}
+.kartica { max-width: 680px; margin: 0 auto; padding: 28px; background: var(--papir); border: 1px solid var(--linija); border-radius: 10px; }
+.kartica.uska { max-width: 420px; }
+.polje { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; min-width: 0; }
+.polje label { font-weight: 600; }
+.polje input, .polje select { width: 100%; }
+.polje [aria-invalid="true"] { border-color: var(--greska); }
+.mreza { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); column-gap: 20px; }
+
+.pomoc { color: var(--tiho); font-size: 0.9rem; }
+.greska { color: var(--greska); }
+.uspeh { color: var(--uspeh); }
+.stanje { text-align: center; padding: 48px 0; }
+.uvod { padding: 48px 0; max-width: 620px; }
+.uvod h1 { font-size: clamp(2rem, 6vw, 3rem); }
+.akcije { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+table { background: var(--papir); border-color: var(--linija); }
+main > div { overflow-x: auto; }

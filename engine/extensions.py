@@ -1,10 +1,24 @@
+import redis
+from flask import current_app
+from flask_cors import CORS
+from flask_jwt_extended import JWTManager
 from flask_sock import Sock
 from flask_sqlalchemy import SQLAlchemy
 
-# Ekstenzije se prave ovde, a vezuju za aplikaciju u create_app() (init_app).
-# Tako ih svi delovi aplikacije uvoze odavde, bez kružnih importa.
 sock = Sock()
-
-# TODO (Lana): db.init_app(app) i SQLALCHEMY_DATABASE_URI (MySQL) idu u kostur.
-# Ako i ti dodaš db ovde, ostaviti samo jedan.
 db = SQLAlchemy()
+jwt = JWTManager()
+cors = CORS()
+
+
+def init_redis(app):
+    app.extensions["redis"] = redis.from_url(
+        app.config["REDIS_URL"],
+        decode_responses=True,
+        socket_connect_timeout=3,
+        socket_timeout=3,
+    )
+
+
+def uzmi_redis():
+    return current_app.extensions["redis"]

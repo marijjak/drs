@@ -1,32 +1,54 @@
-from flask import Flask
+from flask import Flask, jsonify
+from redis.exceptions import RedisError
 
 from config import Config
-from extensions import sock
+from extensions import cors, db, init_redis, jwt, sock
+from komande import registruj_komande
 from routes.admin import admin_bp
+from routes.auth import auth_bp
 from routes.health import health_bp
 from routes.uploads import uploads_bp
 from routes.users import users_bp
-import sockets.admin_ws  # noqa: F401  (registruje WebSocket rutu /ws/admin)
+from services.prijava import je_na_crnoj_listi
+import sockets.admin_ws  # noqa: F401
+
+
+@jwt.token_in_blocklist_loader
+def token_je_odjavljen(_zaglavlje, podaci):
+    return je_na_crnoj_listi(podaci["jti"])
+
+
+def redis_nedostupan(_greska):
+    return jsonify({"greska": "Servis trenutno nije dostupan. Pokušajte ponovo."}), 503
 
 
 def create_app(config_class=Config):
-    """App factory: pravi i vraća novu Flask aplikaciju."""
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if not app.config["SECRET_KEY"]:
+        raise RuntimeError("Postavi SECRET_KEY u .env.")
 
-    # Svaki deo aplikacije je svoj Blueprint
+    db.init_app(app)
+    jwt.init_app(app)
+    init_redis(app)
+    cors.init_app(
+        app,
+        resources={r"/api/*": {"origins": app.config["CLIENT_ORIGINS"]}},
+    )
+    sock.init_app(app)
+
     app.register_blueprint(health_bp)
+    app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(uploads_bp)
 
-    # WebSocket (flask-sock)
-    sock.init_app(app)
+    app.register_error_handler(RedisError, redis_nedostupan)
+    registruj_komande(app)
 
     return app
 
 
 if __name__ == "__main__":
     app = create_app()
-    # 0.0.0.0 = sluša na svim mrežnim interfejsima (potrebno za Docker i više računara)
     app.run(host="0.0.0.0", port=5000, debug=app.config["DEBUG"])

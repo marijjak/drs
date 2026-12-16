@@ -2,16 +2,68 @@
 
 Distribuirani računarski sistemi 2026/2027.
 
-
 ## Komponente
 
-- `engine/`: Flask (Python 3.9) REST API
-- `client/`: React + Vite (uskoro)
-- MySQL i Redis (uskoro, preko Docker-a)
+- `client/`: React + Vite, u Docker-u ga služi nginx
+- `engine/`: Flask (Python 3.9) REST API i WebSocket
+- MySQL: trajni podaci, preko SQLAlchemy ORM-a
+- Redis: blokada prijave i crna lista tokena
 
-## Pokretanje engine-a (lokalno)
+## Pokretanje
 
-Potrebno: Python 3.9 (npr. preko pyenv-win) i pipenv.
+Potreban je Docker Desktop.
+
+1. Kopiraj `.env.example` u `.env` i popuni `SECRET_KEY`, `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD`, `ADMIN_LOZINKA` i `TEST_LOZINKA`. `SECRET_KEY` može da se napravi ovako:
+
+   ```
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+2. Pokreni sve četiri komponente:
+
+   ```
+   docker compose up --build
+   ```
+
+3. Dodaj test korisnike (jednom):
+
+   ```
+   docker compose exec engine flask --app app seed
+   ```
+
+Klijent je na `http://localhost:5173`, a engine na `http://localhost:5000`.
+
+### Nalozi za testiranje
+
+| Uloga | Email | Lozinka |
+|---|---|---|
+| admin | `ADMIN_EMAIL` iz `.env` | `ADMIN_LOZINKA` iz `.env` |
+| autor | `autor1@primer.rs`, `autor2@primer.rs` | `TEST_LOZINKA` iz `.env` |
+| ribolovac | `ribolovac1@primer.rs` do `ribolovac3@primer.rs` | `TEST_LOZINKA` iz `.env` |
+
+### Kad se promeni model
+
+Nove tabele se prave same pri pokretanju, ali se postojeće ne menjaju. Kad se promene kolone u postojećem modelu, obriši bazu i pokreni ponovo. Ova komanda briše sve podatke i slike:
+
+```
+docker compose down -v
+```
+
+### Pristup sa drugog računara
+
+1. U `.env` dodaj adresu računara na kom radi aplikacija, npr. `CLIENT_ORIGINS=http://localhost:5173,http://192.168.1.5:5173`.
+2. Pokreni `docker compose up -d`.
+3. Na drugom računaru u istoj mreži otvori `http://192.168.1.5:5173`.
+
+## Razvoj bez pravljenja kontejnera
+
+Baza i Redis ostaju u Docker-u:
+
+```
+docker compose up -d mysql redis
+```
+
+### Engine
 
 Najnoviji pipenv i virtualenv više ne rade sa Pythonom 3.9:
 
@@ -19,15 +71,21 @@ Najnoviji pipenv i virtualenv više ne rade sa Pythonom 3.9:
 python -m pip install --user "pipenv==2025.0.4" "virtualenv<21"
 ```
 
-Zatim iz foldera `engine` (putanju zameni svojom putanjom do Pythona 3.9):
+Kopiraj `.env` u folder `engine`, pa iz njega pokreni (putanju zameni svojom putanjom do Pythona 3.9):
 
 ```
-cd engine
 python -m pipenv --python "$HOME\.pyenv\pyenv-win\versions\3.9.13\python.exe" install --dev
+python -m pipenv run flask --app app init-db
 python -m pipenv run python app.py
 ```
 
-Provera: otvori `http://localhost:5000/api/health`, treba da vrati `{"status": "ok"}`.
+### Client
+
+```
+cd client
+npm install
+npm run dev
+```
 
 ## Testovi
 
@@ -35,3 +93,32 @@ Provera: otvori `http://localhost:5000/api/health`, treba da vrati `{"status": "
 cd engine
 python -m pipenv run python -m pytest
 ```
+
+```
+cd client
+npm test
+```
+
+Testovi engine-a podrazumevano koriste privremenu bazu u memoriji. Za proveru na MySQL-u postavi `TEST_DATABASE_URL` na praznu bazu, jer testovi na kraju brišu sve tabele.
+
+## API za prijavu
+
+| Ruta | Opis |
+|---|---|
+| `POST /api/auth/register` | registracija, uloga je uvek `ribolovac` |
+| `POST /api/auth/login` | vraća JWT i podatke o korisniku |
+| `POST /api/auth/logout` | poništava token |
+
+Token se šalje u zaglavlju `Authorization: Bearer <token>`.
+
+## Redis ključevi
+
+| Ključ | Značenje | TTL |
+|---|---|---|
+| `login_fail:{email}` | broj neuspešnih prijava | 15 min od poslednjeg pokušaja |
+| `login_block:{email}` | blokada posle 3 neuspešna pokušaja | 15 min |
+| `blacklist:{jti}` | odjavljen token | do isteka tokena |
+
+## Procesi
+
+`services/email.py`: `send_email(to, subject, body)` šalje mejl u zasebnom procesu, pa HTTP zahtev ne čeka. Kad je `SMTP_HOST` prazan, mejl se samo ispisuje u log engine-a.
