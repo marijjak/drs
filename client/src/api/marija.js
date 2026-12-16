@@ -68,7 +68,7 @@ export async function postaviSliku(fajl) {
 
 export function urlSlike(slika) {
   if (!slika) return null;
-  // TODO: kad engine bude služio uploads/, npr. ruta /uploads/<ime>
+  // Slike služi engine na /uploads/<ime> (routes/uploads.py)
   return slika.startsWith("blob:") ? slika : `${API_URL}/uploads/${slika}`;
 }
 

@@ -2,6 +2,7 @@ import io
 
 import pytest
 
+from routes.users import POLJA_PROFILA
 from schemas.profil import ProfilSchema
 
 ISPRAVAN_PROFIL = {
@@ -84,6 +85,29 @@ def test_svoj_email_moze_da_ostane_isti(client, prijava, napravi_korisnika):
     odgovor = client.put("/api/users/me", json={**ISPRAVAN_PROFIL, "email": "moj@primer.rs"})
 
     assert odgovor.status_code == 200
+
+
+def test_izmena_sa_poljima_iz_get_me(client, prijava, napravi_korisnika):
+    # Isto što radi stranica "Moj profil": učita profil, pa pošalje samo polja za izmenu.
+    prijava(napravi_korisnika())
+    profil = client.get("/api/users/me").json
+    forma = {polje: profil[polje] for polje in POLJA_PROFILA}
+
+    odgovor = client.put("/api/users/me", json={**forma, "ime": "Marko"})
+
+    assert odgovor.status_code == 200
+    assert odgovor.json == {**profil, "ime": "Marko"}
+
+
+def test_ceo_profil_iz_get_me_vraca_400(client, prijava, napravi_korisnika):
+    # id, uloga i slika ne smeju da se menjaju preko ove rute
+    prijava(napravi_korisnika())
+    profil = client.get("/api/users/me").json
+
+    odgovor = client.put("/api/users/me", json=profil)
+
+    assert odgovor.status_code == 400
+    assert set(odgovor.json["greske"]) == {"id", "uloga", "slika"}
 
 
 def test_schema_odbacuje_nepoznata_polja():

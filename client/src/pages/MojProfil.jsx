@@ -11,6 +11,13 @@ const POLJA = [
   ["broj", "Broj", "text"],
 ];
 
+// Samo polja koja smeju da se menjaju. Server odbija ostala (id, uloga, slika) sa 400.
+function poljaZaIzmenu(profil) {
+  const forma = { pol: profil.pol };
+  for (const [kljuc] of POLJA) forma[kljuc] = profil[kljuc];
+  return forma;
+}
+
 // Ista pravila kao na serveru (schemas/profil.py), da korisnik odmah vidi grešku.
 function proveri(f) {
   const greske = {};
@@ -106,7 +113,7 @@ export default function MojProfil() {
               <tr><th style={{ textAlign: "left" }}>Uloga</th><td>{profil.uloga}</td></tr>
             </tbody>
           </table>
-          <button onClick={() => { setForma({ ...profil }); setGreske({}); setIzmena(true); }}>Izmeni podatke</button>{" "}
+          <button onClick={() => { setForma(poljaZaIzmenu(profil)); setGreske({}); setIzmena(true); }}>Izmeni podatke</button>{" "}
           {profil.uloga === "ribolovac" && <button onClick={zatrazi}>Zatraži ulogu autora</button>}
         </>
       ) : (
