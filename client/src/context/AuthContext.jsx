@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import * as authApi from "../api/auth";
 import { DOGADJAJ_ODJAVA, obrisiToken, sacuvajToken, uzmiToken } from "../api/klijent";
 
@@ -10,6 +11,7 @@ export function AuthProvider({ children }) {
   const [korisnik, setKorisnik] = useState(null);
   const [ucitava, setUcitava] = useState(() => Boolean(uzmiToken()));
   const [greska, setGreska] = useState("");
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const ocisti = () => setKorisnik(null);
@@ -17,18 +19,29 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(DOGADJAJ_ODJAVA, ocisti);
   }, []);
 
-  useEffect(() => {
-    if (!uzmiToken()) return undefined;
-    let aktivno = true;
-    authApi
-      .trenutniKorisnik()
-      .then((podaci) => aktivno && setKorisnik(podaci))
-      .catch((e) => aktivno && e.status !== 401 && setGreska(e.greska || "Server trenutno nije dostupan."))
-      .finally(() => aktivno && setUcitava(false));
-    return () => {
-      aktivno = false;
-    };
+  const osveziKorisnika = useCallback(async () => {
+    const token = uzmiToken();
+    if (!token) return;
+    try {
+      const podaci = await authApi.trenutniKorisnik();
+      if (uzmiToken() !== token) return;
+      setKorisnik(podaci);
+      setGreska("");
+    } catch (e) {
+      if (e.status !== 401) setGreska(e.greska || "Server trenutno nije dostupan.");
+    } finally {
+      setUcitava(false);
+    }
   }, []);
+
+  useEffect(() => {
+    osveziKorisnika();
+  }, [pathname, osveziKorisnika]);
+
+  useEffect(() => {
+    window.addEventListener("focus", osveziKorisnika);
+    return () => window.removeEventListener("focus", osveziKorisnika);
+  }, [osveziKorisnika]);
 
   async function prijavi(email, lozinka) {
     const odgovor = await authApi.prijavi(email, lozinka);
@@ -48,7 +61,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ korisnik, ucitava, greska, prijavi, odjavi }}>
+    <AuthContext.Provider value={{ korisnik, ucitava, greska, prijavi, odjavi, osveziKorisnika }}>
       {children}
     </AuthContext.Provider>
   );

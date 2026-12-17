@@ -3,9 +3,10 @@ import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminKorisnici from "./pages/AdminKorisnici";
 import AdminZahtevi from "./pages/AdminZahtevi";
+import Lokacija from "./pages/Lokacija";
+import Lokacije from "./pages/Lokacije";
 import MojeLokacije from './pages/MojeLokacije';
 import MojProfil from "./pages/MojProfil";
-import Pocetna from "./pages/Pocetna";
 import Prijava from "./pages/Prijava";
 import Registracija from "./pages/Registracija";
 
@@ -15,7 +16,8 @@ export default function App() {
       <Navbar />
       <main>
         <Routes>
-          <Route path="/" element={<Pocetna />} />
+          <Route path="/" element={<Lokacije />} />
+          <Route path="/lokacije/:id" element={<Lokacija />} />
           <Route path="/prijava" element={<Prijava />} />
           <Route path="/registracija" element={<Registracija />} />
           <Route element={<ProtectedRoute />}>
@@ -33,7 +35,7 @@ export default function App() {
             element={
               <section className="stanje">
                 <h1>Stranica ne postoji</h1>
-                <Link to="/">Nazad na početnu</Link>
+                <Link to="/">Nazad na lokacije</Link>
               </section>
             }
           />

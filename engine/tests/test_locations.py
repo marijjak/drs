@@ -93,3 +93,22 @@ def test_ogranicenje_slike(client, lokacija):
     slika = BytesIO(b"\xff\xd8\xff" + bytes(2 * 1024 * 1024))
     assert client.post(url + "/image", data={"slika": (slika, "x.jpg")}).status_code == 400
     assert client.get(URL + "/mine").json["lokacije"][0]["slika"] is None
+
+
+def test_javna_lista_i_detalj(client, lokacija, prijava):
+    autor, url = lokacija
+    client.post(URL, json=dict(PODACI, naziv="Ada"))
+    prijava(None)
+
+    lista = client.get(URL).json["lokacije"]
+    detalj = client.get(url)
+
+    assert [l["naziv"] for l in lista] == ["Ada", "Dunav"]
+    assert detalj.status_code == 200
+    assert detalj.json["naziv"] == PODACI["naziv"]
+    assert detalj.json["autor"] == f"{autor.ime} {autor.prezime}"
+    assert "email" not in detalj.json
+
+
+def test_detalj_nepostojece_lokacije(client):
+    assert client.get(URL + "/999").status_code == 404

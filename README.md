@@ -25,7 +25,7 @@ Potreban je Docker Desktop.
    docker compose up --build
    ```
 
-3. Dodaj test korisnike (jednom):
+3. Dodaj test korisnike i 6 lokacija sa pravim koordinatama (može da se ponovi, ne pravi duplikate):
 
    ```
    docker compose exec engine flask --app app seed
@@ -41,6 +41,14 @@ Klijent je na `http://localhost:5173`, a engine na `http://localhost:5000`.
 | autor | `autor1@primer.rs`, `autor2@primer.rs` | `TEST_LOZINKA` iz `.env` |
 | ribolovac | `ribolovac1@primer.rs` do `ribolovac3@primer.rs` | `TEST_LOZINKA` iz `.env` |
 
+### Slanje mejlova
+
+Dok je `SMTP_HOST` prazan, mejlovi se samo ispisuju u log engine-a. Za pravo slanje upiši u `.env` podatke iz svog SMTP naloga (npr. Mailtrap): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` i `SMTP_PASSWORD`. Zatim pokreni `docker compose up -d` i proveri:
+
+```
+docker compose exec engine flask --app app probni-mejl neko@primer.rs
+```
+
 ### Kad se promeni model
 
 Nove tabele se prave same pri pokretanju, ali se postojeće ne menjaju. Kad se promene kolone u postojećem modelu, obriši bazu i pokreni ponovo. Ova komanda briše sve podatke i slike:
@@ -54,6 +62,8 @@ docker compose down -v
 1. U `.env` dodaj adresu računara na kom radi aplikacija, npr. `CLIENT_ORIGINS=http://localhost:5173,http://192.168.1.5:5173`.
 2. Pokreni `docker compose up -d`.
 3. Na drugom računaru u istoj mreži otvori `http://192.168.1.5:5173`.
+
+Adresu računara prikazuje `ipconfig` (IPv4 Address). Ona može da se promeni u drugoj mreži, pa je pre odbrane treba proveriti. Ako stranica ne može da se otvori, proveri da li Windows Firewall dozvoljava Docker Desktop.
 
 ## Razvoj bez pravljenja kontejnera
 
@@ -110,6 +120,15 @@ Testovi engine-a podrazumevano koriste privremenu bazu u memoriji. Za proveru na
 | `POST /api/auth/logout` | poništava token |
 
 Token se šalje u zaglavlju `Authorization: Bearer <token>`.
+
+## Pregled lokacija
+
+| Ruta | Opis |
+|---|---|
+| `GET /api/locations` | sve lokacije, dostupno i bez prijave |
+| `GET /api/locations/<id>` | jedna lokacija |
+
+Pretraga i filteri rade u klijentu (`utils/pretraga.js`). Reke na karti su u `podaci/vode.json` i potiču iz OpenStreetMap-a.
 
 ## Redis ključevi
 

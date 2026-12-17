@@ -21,6 +21,7 @@ export default function Navbar() {
     <header className="zaglavlje">
       <nav className="navigacija" aria-label="Glavna navigacija">
         <Link to="/" className="logo">Ribolovne lokacije</Link>
+        <NavLink to="/" end>Lokacije</NavLink>
         {korisnik && <NavLink to="/profil">Moj profil</NavLink>}
         {korisnik?.uloga === "autor" && <NavLink to="/moje-lokacije">Moje lokacije</NavLink>}
         {korisnik?.uloga === "admin" && (

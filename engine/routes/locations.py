@@ -2,6 +2,7 @@ from functools import wraps
 
 from flask import Blueprint, current_app, request
 from marshmallow import ValidationError
+from sqlalchemy.orm import joinedload
 
 import auth_veza
 from extensions import db
@@ -36,6 +37,24 @@ def neispravno(e):
 def sacuvaj():
     db.session.commit()
     invalidate_location_caches()
+
+
+def sa_autorom(lokacija):
+    return {**lokacija.to_dict(), "autor": f"{lokacija.autor.ime} {lokacija.autor.prezime}"}
+
+
+@locations_bp.get("")
+def sve():
+    upit = Location.query.options(joinedload(Location.autor)).order_by(Location.naziv)
+    return {"lokacije": [sa_autorom(l) for l in upit]}
+
+
+@locations_bp.get("/<int:id>")
+def jedna(id):
+    lokacija = db.session.get(Location, id)
+    if not lokacija:
+        return {"greska": "Lokacija ne postoji."}, 404
+    return sa_autorom(lokacija)
 
 
 @locations_bp.get("/mine")
