@@ -3,8 +3,6 @@ from datetime import date
 from marshmallow import Schema, ValidationError, fields, validate, validates
 
 # Polja su ista kao pri registraciji (specifikacija).
-# TODO (Lana): uskladiti imena polja i vrednosti za pol sa User modelom i
-# registracijom; najbolje da registracija i izmena profila koriste istu šemu.
 POLOVI = ["muski", "zenski"]
 
 
