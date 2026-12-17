@@ -1,0 +1,188 @@
+import { useEffect, useState } from "react";
+import { API_URL, posaljiZahtev } from "../api/klijent";
+
+const ruta = "/api/locations";
+const oznake = {
+  nocni_ribolov: "Noćni ribolov", besplatno: "Besplatno",
+  za_decu: "Pogodno za decu", potrebna_dozvola: "Potrebna dozvola",
+};
+const polja = [
+  ["naziv", "Naziv lokacije", 150], ["tip_vode", "Tip vode", 80],
+  ["sezona", "Preporučena sezona", 100], ["doba_dana", "Doba dana", 100],
+  ["trajanje_izleta", "Trajanje izleta", 100],
+];
+const brojevi = [
+  ["latitude", "Geografska širina", -90, 90, "any"],
+  ["longitude", "Geografska dužina", -180, 180, "any"],
+  ["broj_ribolovaca", "Broj ribolovaca", 1, 2147483647, 1],
+];
+
+function CiljneRibe({ pocetne = [] }) {
+  const [ribe, postaviRibe] = useState(pocetne);
+  const [unos, promeni] = useState("");
+
+  function dodaj() {
+    const vrste = unos.split(",").map(s => s.trim()).filter(Boolean);
+    postaviRibe([...new Set([...ribe, ...vrste])]);
+    promeni("");
+  }
+
+  return (
+    <div className="polje">
+      <label htmlFor="riba">Ciljne ribe</label>
+      <input id="riba" required={!ribe.length} value={unos} placeholder="Upišite vrstu i pritisnite Enter"
+        onChange={e => promeni(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === "Enter" || e.key === ",") {
+            e.preventDefault();
+            dodaj();
+          }
+        }} />
+      <input type="hidden" name="ciljne_ribe" value={[...ribe, unos.trim()].filter(Boolean).join(",")} />
+      <div className="vrste">
+        {ribe.map(r => <button key={r} type="button" className="sekundarno"
+          aria-label={"Ukloni " + r} onClick={() => postaviRibe(ribe.filter(v => v !== r))}>
+          {r} ×
+        </button>)}
+      </div>
+    </div>
+  );
+}
+
+export default function MojeLokacije() {
+  const [lista, postaviListu] = useState(null);
+  const [unos, postaviUnos] = useState(null);
+  const [greska, prijavi] = useState("");
+  const [zauzeto, cekaj] = useState(false);
+
+  useEffect(() => {
+    posaljiZahtev("get", ruta + "/mine")
+      .then(({ lokacije }) => postaviListu(lokacije))
+      .catch(e => prijavi(e.greska || "Učitavanje nije uspelo."));
+  }, []);
+
+  function otvori(lokacija) {
+    prijavi("");
+    postaviUnos(lokacija);
+  }
+
+  async function obrisi(lokacija) {
+    if (!window.confirm("Obrisati lokaciju „" + lokacija.naziv + "“?")) return;
+    cekaj(true);
+    prijavi("");
+    try {
+      await posaljiZahtev("delete", ruta + "/" + lokacija.id);
+      postaviListu(lista.filter(l => l.id !== lokacija.id));
+    } catch (e) {
+      prijavi(e.greska || "Brisanje nije uspelo.");
+    } finally {
+      cekaj(false);
+    }
+  }
+
+  async function sacuvaj(event) {
+    event.preventDefault();
+    const forma = new FormData(event.currentTarget);
+    const slika = forma.get("slika");
+    if (slika.name && (!/\.(png|jpe?g)$/i.test(slika.name) || !slika.size || slika.size > 2097152)) {
+      return prijavi("Izaberite JPG ili PNG sliku do 2 MB.");
+    }
+    forma.delete("slika");
+    const podaci = Object.fromEntries(forma);
+    for (const ime of Object.keys(podaci)) {
+      podaci[ime] = podaci[ime].trim();
+      if (!podaci[ime]) return prijavi("Popunite sva tekstualna polja.");
+    }
+    for (const [ime] of brojevi) podaci[ime] = Number(podaci[ime]);
+    for (const ime of Object.keys(oznake)) podaci[ime] = forma.has(ime);
+    podaci.ciljne_ribe = [...new Set(podaci.ciljne_ribe.split(",").map(s => s.trim()))];
+    if (podaci.ciljne_ribe.some(s => !s || s.length > 80)) {
+      return prijavi("Unesite vrste riba odvojene zarezom, do 80 znakova po vrsti.");
+    }
+
+    cekaj(true);
+    prijavi("");
+    let rezultat;
+    try {
+      rezultat = unos.id
+        ? await posaljiZahtev("put", ruta + "/" + unos.id, podaci)
+        : await posaljiZahtev("post", ruta, podaci);
+      if (slika.name) {
+        const fajl = new FormData();
+        fajl.append("slika", slika);
+        rezultat = await posaljiZahtev("post", ruta + "/" + rezultat.id + "/image", fajl);
+      }
+      postaviUnos(null);
+    } catch (e) {
+      if (rezultat) postaviUnos(rezultat);
+      prijavi((rezultat ? "Lokacija je sačuvana bez nove slike. " : "") +
+        (e.greska || "Čuvanje nije uspelo."));
+    } finally {
+      if (rezultat) postaviListu([rezultat, ...lista.filter(l => l.id !== rezultat.id)]);
+      cekaj(false);
+    }
+  }
+
+  return (
+    <section className="kartica lokacije">
+      <h1>{!unos ? "Moje lokacije" : unos.id ? "Izmena lokacije" : "Nova lokacija"}</h1>
+      {greska && <p role="alert" className="greska">{greska}</p>}
+      {!unos && lista && <>
+        <button disabled={zauzeto} onClick={() => otvori({})}>Dodaj lokaciju</button>
+        {!lista.length && <p>Još nemate lokacija.</p>}
+        {lista.map(l => (
+          <article key={l.id}>
+            {l.slika && <img src={API_URL + "/uploads/" + l.slika} alt={l.naziv} />}
+            <h2>{l.naziv}</h2>
+            <p>{l.tip_vode} · {l.ciljne_ribe.join(", ")}</p>
+            <p className="pomoc">{l.latitude}, {l.longitude}</p>
+            <div className="akcije">
+              <button disabled={zauzeto} onClick={() => otvori(l)}>Izmeni</button>
+              <button disabled={zauzeto} className="sekundarno" onClick={() => obrisi(l)}>Obriši</button>
+            </div>
+          </article>
+        ))}
+      </>}
+      {!lista && !greska && <p>Učitavanje…</p>}
+      {unos && <form onSubmit={sacuvaj}>
+        <div className="mreza">
+          {polja.map(([ime, naslov, max]) => (
+            <label className="polje" key={ime}>{naslov}
+              <input required name={ime} defaultValue={unos[ime]} maxLength={max} />
+            </label>
+          ))}
+          {brojevi.map(([ime, naslov, min, max, step]) => (
+            <label className="polje" key={ime}>{naslov}
+              <input required type="number" name={ime} defaultValue={unos[ime]}
+                min={min} max={max} step={step} />
+            </label>
+          ))}
+          <label className="polje">Težina ribolova
+            <select required name="tezina" defaultValue={unos.tezina || ""}>
+              <option value="">Izaberite težinu</option>
+              {["početnik", "srednji", "napredni"].map(t => <option key={t}>{t}</option>)}
+            </select>
+          </label>
+          <CiljneRibe pocetne={unos.ciljne_ribe} />
+        </div>
+        {["oprema_mamci", "tehnika"].map((ime, i) => (
+          <label className="polje" key={ime}>{i ? "Koraci i tehnika ribolova" : "Oprema i mamci"}
+            <textarea required rows="3" maxLength="4000" name={ime} defaultValue={unos[ime]} />
+          </label>
+        ))}
+        <label className="polje">Slika lokacije (JPG ili PNG do 2 MB)
+          <input name="slika" type="file" accept="image/png,image/jpeg" />
+        </label>
+        <div className="mreza">
+          {Object.entries(oznake).map(([ime, naslov]) => (
+            <label key={ime}><input type="checkbox" name={ime} defaultChecked={unos[ime]} /> {naslov}</label>
+          ))}
+        </div>
+        <div className="akcije">
+          <button disabled={zauzeto}>Sačuvaj</button>
+          <button disabled={zauzeto} type="button" className="sekundarno" onClick={() => otvori(null)}>Otkaži</button>
+        </div>
+      </form>}
+    </section>
+  );
+}

@@ -32,7 +32,7 @@ def obrisi_korisnika(user_id):
         return jsonify({"greska": "Korisnik ne postoji."}), 404
 
     RoleRequest.query.filter_by(user_id=user_id).delete()
-    # TODO (Višnja): šta biva sa lokacijama korisnika (npr. cascade na Location.autor_id)
+    # Lokacije se brišu kaskadno preko veze Location.autor.
     db.session.delete(korisnik)
     db.session.commit()
     return "", 204
