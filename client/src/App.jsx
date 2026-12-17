@@ -3,6 +3,7 @@ import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminKorisnici from "./pages/AdminKorisnici";
 import AdminZahtevi from "./pages/AdminZahtevi";
+import MojeLokacije from './pages/MojeLokacije';
 import MojProfil from "./pages/MojProfil";
 import Pocetna from "./pages/Pocetna";
 import Prijava from "./pages/Prijava";
@@ -19,6 +20,9 @@ export default function App() {
           <Route path="/registracija" element={<Registracija />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/profil" element={<MojProfil />} />
+          </Route>
+          <Route element={<ProtectedRoute uloge={["autor"]} />}>
+            <Route path="/moje-lokacije" element={<MojeLokacije />} />
           </Route>
           <Route element={<ProtectedRoute uloge={["admin"]} />}>
             <Route path="/admin/korisnici" element={<AdminKorisnici />} />
