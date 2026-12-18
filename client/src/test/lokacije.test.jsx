@@ -30,3 +30,18 @@ it("autor menja vrste riba i proverava koordinate i broj ribolovaca", async () =
   expect(posaljiZahtev).toHaveBeenCalledWith("put", "/api/locations/8",
     expect.objectContaining({ latitude: 45.12, broj_ribolovaca: 3, ciljne_ribe: ["som", "šaran"] }));
 });
+
+it("prikazuje greške ispod polja i ne šalje lokaciju bez slike", async () => {
+  posaljiZahtev.mockClear().mockResolvedValueOnce({ lokacije: [] });
+  render(<MojeLokacije />);
+  fireEvent.click(await screen.findByText("Dodaj lokaciju"));
+  const voda = screen.getByRole("combobox", { name: "Tip vode" });
+  expect(screen.getByRole("option", { name: "jezero" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Geografska širina"), { target: { value: "91" } });
+  fireEvent.click(screen.getByText("Sačuvaj"));
+  expect(voda).toHaveAccessibleDescription("Ovo polje je obavezno.");
+  expect(screen.getByLabelText("Geografska širina")).toHaveAccessibleDescription("Unesite broj od -90 do 90.");
+  expect(screen.getByLabelText(/Slika lokacije/)).toHaveAccessibleDescription("Izaberite sliku lokacije.");
+  expect(screen.getByLabelText("Oprema i mamci")).toHaveAccessibleDescription("Ovo polje je obavezno.");
+  expect(posaljiZahtev).toHaveBeenCalledTimes(1);
+});

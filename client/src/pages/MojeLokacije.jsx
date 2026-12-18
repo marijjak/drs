@@ -19,7 +19,7 @@ const brojevi = [
   ["broj_ribolovaca", "Broj ribolovaca", 1, 2147483647, 1],
 ];
 
-function CiljneRibe({ pocetne = [] }) {
+function CiljneRibe({ pocetne = [], greska }) {
   const [ribe, postaviRibe] = useState(pocetne);
   const [unos, promeni] = useState("");
 
@@ -30,9 +30,8 @@ function CiljneRibe({ pocetne = [] }) {
   }
 
   return (
-    <div className="polje">
-      <label htmlFor="riba">Ciljne ribe</label>
-      <input id="riba" required={!ribe.length} value={unos} placeholder="Upišite vrstu i pritisnite Enter"
+    <div>
+      <Polje naziv="Ciljne ribe" greska={greska} required={!ribe.length} value={unos} placeholder="Upišite vrstu i pritisnite Enter"
         onChange={e => promeni(e.target.value)}
         onKeyDown={e => {
           if (e.key === "Enter" || e.key === ",") {
@@ -54,6 +53,7 @@ function CiljneRibe({ pocetne = [] }) {
 export default function MojeLokacije() {
   const [lista, postaviListu] = useState(null);
   const [unos, postaviUnos] = useState(null);
+  const [greske, postaviGreske] = useState({});
   const [greska, prijavi] = useState("");
   const [zauzeto, cekaj] = useState(false);
 
@@ -65,6 +65,7 @@ export default function MojeLokacije() {
 
   function otvori(lokacija) {
     prijavi("");
+    postaviGreske({});
     postaviUnos(lokacija);
   }
 
@@ -86,25 +87,37 @@ export default function MojeLokacije() {
     event.preventDefault();
     const forma = new FormData(event.currentTarget);
     const slika = forma.get("slika");
-    if (!unos.slika && !slika.name) return prijavi("Izaberite sliku lokacije.");
+    const poruke = {};
+    if (!unos.slika && !slika.name) poruke.slika = "Izaberite sliku lokacije.";
     if (slika.name && (!/\.(png|jpe?g)$/i.test(slika.name) || !slika.size || slika.size > 2097152)) {
-      return prijavi("Izaberite JPG ili PNG sliku do 2 MB.");
+      poruke.slika = "Izaberite JPG ili PNG sliku do 2 MB.";
     }
     forma.delete("slika");
     const podaci = Object.fromEntries(forma);
     for (const ime of Object.keys(podaci)) {
       podaci[ime] = podaci[ime].trim();
-      if (!podaci[ime]) return prijavi("Popunite sva tekstualna polja.");
+      if (!podaci[ime]) poruke[ime] = "Ovo polje je obavezno.";
     }
-    for (const [ime] of brojevi) podaci[ime] = Number(podaci[ime]);
+    for (const [ime, , min, max, step] of brojevi) {
+      if (!podaci[ime]) continue;
+      const broj = Number(podaci[ime]);
+      if (!Number.isFinite(broj) || broj < min || broj > max || (step === 1 && !Number.isInteger(broj))) {
+        poruke[ime] = step === 1
+          ? "Unesite pozitivan ceo broj do 2147483647."
+          : `Unesite broj od ${min} do ${max}.`;
+      }
+      podaci[ime] = broj;
+    }
     for (const ime of Object.keys(oznake)) podaci[ime] = forma.has(ime);
     podaci.ciljne_ribe = [...new Set(podaci.ciljne_ribe.split(",").map(s => s.trim()))];
     if (podaci.ciljne_ribe.some(s => !s || s.length > 80)) {
-      return prijavi("Unesite vrste riba odvojene zarezom, do 80 znakova po vrsti.");
+      poruke.ciljne_ribe = "Unesite bar jednu vrstu ribe, do 80 znakova po vrsti.";
     }
 
-    cekaj(true);
+    postaviGreske(poruke);
     prijavi("");
+    if (Object.keys(poruke).length) return;
+    cekaj(true);
     try {
       let telo = podaci;
       if (slika.name) {
@@ -118,7 +131,15 @@ export default function MojeLokacije() {
       postaviListu([rezultat, ...lista.filter(l => l.id !== rezultat.id)]);
       postaviUnos(null);
     } catch (e) {
-      prijavi(e.greska || "Čuvanje nije uspelo.");
+      if (e.greske && !e.greske._schema) {
+        const poruke = {};
+        for (const [ime, razlozi] of Object.entries(e.greske)) {
+          poruke[ime] = ime === "slika" ? razlozi[0] : "Proverite unetu vrednost.";
+        }
+        postaviGreske(poruke);
+      } else {
+        prijavi(e.greska || "Čuvanje nije uspelo.");
+      }
     } finally {
       cekaj(false);
     }
@@ -145,39 +166,36 @@ export default function MojeLokacije() {
         ))}
       </>}
       {!lista && !greska && <p>Učitavanje…</p>}
-      {unos && <form onSubmit={sacuvaj}>
+      {unos && <form noValidate onSubmit={sacuvaj}>
         <div className="mreza">
           {polja.map(([ime, naslov, max]) => (
-            <label className="polje" key={ime}>{naslov}
-              <input required name={ime} defaultValue={unos[ime]} maxLength={max} />
-            </label>
+            <Polje key={ime} naziv={naslov} greska={greske[ime]} required
+              name={ime} defaultValue={unos[ime]} maxLength={max} />
           ))}
-          <Polje naziv="Tip vode" name="tip_vode" required defaultValue={unos.tip_vode || ""}>
+          <Polje naziv="Tip vode" name="tip_vode" required greska={greske.tip_vode}
+            defaultValue={unos.tip_vode || ""}>
             <option value="">Izaberite tip vode</option>
             {vode.map(t => <option key={t}>{t}</option>)}
           </Polje>
           {brojevi.map(([ime, naslov, min, max, step]) => (
-            <label className="polje" key={ime}>{naslov}
-              <input required type="number" name={ime} defaultValue={unos[ime]}
-                min={min} max={max} step={step} />
-            </label>
+            <Polje key={ime} naziv={naslov} greska={greske[ime]} required type="number"
+              name={ime} defaultValue={unos[ime]} min={min} max={max} step={step} />
           ))}
-          <label className="polje">Težina ribolova
-            <select required name="tezina" defaultValue={unos.tezina || ""}>
-              <option value="">Izaberite težinu</option>
-              {["početnik", "srednji", "napredni"].map(t => <option key={t}>{t}</option>)}
-            </select>
-          </label>
-          <CiljneRibe pocetne={unos.ciljne_ribe} />
+          <Polje naziv="Težina ribolova" name="tezina" required greska={greske.tezina}
+            defaultValue={unos.tezina || ""}>
+            <option value="">Izaberite težinu</option>
+            {["početnik", "srednji", "napredni"].map(t => <option key={t}>{t}</option>)}
+          </Polje>
+          <CiljneRibe pocetne={unos.ciljne_ribe} greska={greske.ciljne_ribe} />
         </div>
         {["oprema_mamci", "tehnika"].map((ime, i) => (
-          <label className="polje" key={ime}>{i ? "Koraci i tehnika ribolova" : "Oprema i mamci"}
-            <textarea required rows="3" maxLength="4000" name={ime} defaultValue={unos[ime]} />
-          </label>
+          <Polje key={ime} naziv={i ? "Koraci i tehnika ribolova" : "Oprema i mamci"}
+            greska={greske[ime]} viseredno required rows="3" maxLength="4000"
+            name={ime} defaultValue={unos[ime]} />
         ))}
-        <label className="polje">Slika lokacije (JPG ili PNG do 2 MB)
-          <input required={!unos.slika} name="slika" type="file" accept="image/png,image/jpeg" />
-        </label>
+        <Polje naziv="Slika lokacije (JPG ili PNG do 2 MB)" greska={greske.slika}
+          pomoc={unos.slika ? "Ako ne izaberete novu sliku, postojeća ostaje." : undefined}
+          required={!unos.slika} name="slika" type="file" accept="image/png,image/jpeg" />
         <div className="mreza">
           {Object.entries(oznake).map(([ime, naslov]) => (
             <label key={ime}><input type="checkbox" name={ime} defaultChecked={unos[ime]} /> {naslov}</label>
