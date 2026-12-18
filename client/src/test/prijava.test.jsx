@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -8,6 +8,11 @@ import { api, uzmiToken } from "../api/klijent";
 import { AuthProvider } from "../context/AuthContext";
 
 vi.mock("../api/auth");
+vi.mock("../api/lokacije", () => ({
+  sacuvaneLokacije: () => [],
+  sveLokacije: async () => [],
+  urlSlikeLokacije: () => null,
+}));
 
 const RIBOLOVAC = { id: 2, ime: "Pera", prezime: "Perić", uloga: "ribolovac" };
 
@@ -28,7 +33,10 @@ async function popuni(korisnik, email = "pera@primer.rs") {
   await korisnik.click(screen.getByRole("button", { name: "Prijavi se" }));
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  authApi.trenutniKorisnik.mockResolvedValue(RIBOLOVAC);
+});
 
 it("ne šalje praznu prijavu", async () => {
   const korisnik = prikazi("/prijava");
@@ -42,7 +50,7 @@ it("posle prijave čuva token i prikazuje korisnika", async () => {
   authApi.prijavi.mockResolvedValue({ token: "abc", korisnik: RIBOLOVAC });
   await popuni(prikazi("/prijava"));
 
-  expect(await screen.findByText("Dobro došli, Pera")).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Odjavi se" })).toBeInTheDocument();
   expect(uzmiToken()).toBe("abc");
 });
 
@@ -89,7 +97,7 @@ it("istekao token odjavljuje korisnika", async () => {
   localStorage.setItem("token", "abc");
   authApi.trenutniKorisnik.mockResolvedValue(RIBOLOVAC);
   prikazi("/");
-  await screen.findByText("Dobro došli, Pera");
+  await screen.findByRole("button", { name: "Odjavi se" });
 
   await expect(
     api.get("/x", { adapter: async (config) => Promise.reject({ config, response: { status: 401 } }) })
@@ -97,4 +105,43 @@ it("istekao token odjavljuje korisnika", async () => {
 
   expect(await screen.findByRole("link", { name: "Prijava" })).toBeInTheDocument();
   expect(uzmiToken()).toBeNull();
+});
+
+it("nova uloga se vidi u meniju posle promene stranice", async () => {
+  localStorage.setItem("token", "abc");
+  const korisnik = prikazi("/nepostojeca");
+  await screen.findByText("ribolovac");
+  expect(screen.queryByRole("link", { name: "Moje lokacije" })).not.toBeInTheDocument();
+
+  authApi.trenutniKorisnik.mockResolvedValue({ ...RIBOLOVAC, uloga: "autor" });
+  await korisnik.click(screen.getByRole("link", { name: "Ribolovne lokacije" }));
+
+  expect(await screen.findByRole("link", { name: "Moje lokacije" })).toBeInTheDocument();
+});
+
+it("nova uloga se vidi kad se korisnik vrati na prozor", async () => {
+  localStorage.setItem("token", "abc");
+  prikazi("/");
+  await screen.findByText("ribolovac");
+
+  authApi.trenutniKorisnik.mockResolvedValue({ ...RIBOLOVAC, uloga: "autor" });
+  fireEvent.focus(window);
+
+  expect(await screen.findByRole("link", { name: "Moje lokacije" })).toBeInTheDocument();
+});
+
+it("odgovor koji stigne posle odjave ne vraća korisnika", async () => {
+  localStorage.setItem("token", "abc");
+  authApi.odjavi.mockResolvedValue(null);
+  const korisnik = prikazi("/");
+  await screen.findByText("ribolovac");
+
+  let zavrsi;
+  authApi.trenutniKorisnik.mockReturnValue(new Promise((r) => { zavrsi = r; }));
+  fireEvent.focus(window);
+  await korisnik.click(screen.getByRole("button", { name: "Odjavi se" }));
+  zavrsi(RIBOLOVAC);
+
+  expect(await screen.findByRole("heading", { name: "Prijava" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Odjavi se" })).not.toBeInTheDocument();
 });
