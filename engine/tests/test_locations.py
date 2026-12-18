@@ -36,7 +36,7 @@ def test_ribolovac(client, prijava, napravi_korisnika):
 
 
 @pytest.mark.parametrize("izmena", [
-    {"latitude": 91}, {"longitude": -181}, {"latitude": "abc"}, {"naziv": " "},
+    {"tip_vode": "xyz"}, {"latitude": 91}, {"longitude": -181}, {"latitude": "abc"}, {"naziv": " "},
     {"ciljne_ribe": []}, {"tezina": "lako"}, {"broj_ribolovaca": 1.5},
     {"broj_ribolovaca": 0}, {"autor_id": 2}, {"besplatno": "false"},
 ])

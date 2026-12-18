@@ -1,3 +1,4 @@
+import Polje from "../components/Polje";
 import { useEffect, useState } from "react";
 import { API_URL, posaljiZahtev } from "../api/klijent";
 
@@ -6,8 +7,9 @@ const oznake = {
   nocni_ribolov: "Noćni ribolov", besplatno: "Besplatno",
   za_decu: "Pogodno za decu", potrebna_dozvola: "Potrebna dozvola",
 };
+const vode = ["reka", "jezero", "kanal", "more", "šljunčara", "potok", "bara", "ribnjak", "ostalo"];
 const polja = [
-  ["naziv", "Naziv lokacije", 150], ["tip_vode", "Tip vode", 80],
+  ["naziv", "Naziv lokacije", 150],
   ["sezona", "Preporučena sezona", 100], ["doba_dana", "Doba dana", 100],
   ["trajanje_izleta", "Trajanje izleta", 100],
 ];
@@ -150,6 +152,10 @@ export default function MojeLokacije() {
               <input required name={ime} defaultValue={unos[ime]} maxLength={max} />
             </label>
           ))}
+          <Polje naziv="Tip vode" name="tip_vode" required defaultValue={unos.tip_vode || ""}>
+            <option value="">Izaberite tip vode</option>
+            {vode.map(t => <option key={t}>{t}</option>)}
+          </Polje>
           {brojevi.map(([ime, naslov, min, max, step]) => (
             <label className="polje" key={ime}>{naslov}
               <input required type="number" name={ime} defaultValue={unos[ime]}
