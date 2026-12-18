@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 
 import pytest
@@ -9,6 +10,24 @@ PODACI = dict(naziv="Dunav", latitude=45.25123456, longitude=19.84, tip_vode="re
               ciljne_ribe=["šaran", "som"], sezona="leto", doba_dana="jutro",
               trajanje_izleta="3 sata", tezina="početnik", broj_ribolovaca=2,
               oprema_mamci="kukuruz", tehnika="plovak", besplatno=True)
+
+
+def dodaj(client, podaci):
+    return client.post(URL, data={
+        "podaci": json.dumps(podaci),
+        "slika": (BytesIO(b"\x89PNG\r\n\x1a\nabc"), "reka.png"),
+    })
+
+
+def test_obavezna_slika(client, prijava, napravi_korisnika):
+    prijava(napravi_korisnika("autor"))
+    odgovor = client.post(URL, json=PODACI)
+    assert odgovor.status_code == 400
+    assert "slika" in odgovor.json["greske"]
+    losa = client.post(URL, data={"podaci": json.dumps(PODACI),
+                                  "slika": (BytesIO(b"x"), "x.png")})
+    assert losa.status_code == 400
+    assert Location.query.count() == 0
 
 
 def test_ribolovac(client, prijava, napravi_korisnika):
@@ -23,15 +42,16 @@ def test_ribolovac(client, prijava, napravi_korisnika):
 ])
 def test_validacija(client, prijava, napravi_korisnika, izmena):
     prijava(napravi_korisnika("autor"))
-    assert client.post(URL, json={**PODACI, **izmena}).status_code == 400
+    assert dodaj(client, {**PODACI, **izmena}).status_code == 400
 
 
 @pytest.fixture
 def lokacija(client, prijava, napravi_korisnika):
     autor = napravi_korisnika("autor")
     prijava(autor)
-    odgovor = client.post(URL, json=PODACI)
+    odgovor = dodaj(client, PODACI)
     assert odgovor.status_code == 201
+    assert odgovor.json["slika"]
     assert odgovor.json["latitude"] == PODACI["latitude"]
     return autor, URL + "/" + str(odgovor.json["id"])
 
@@ -42,6 +62,7 @@ def test_tudja(client, lokacija, prijava, napravi_korisnika):
     assert client.get(URL + "/mine").json["lokacije"] == []
     assert client.put(url, json=PODACI).status_code == 403
     assert client.delete(url).status_code == 403
+    prethodna = client.get(url).json["slika"]
     assert client.post(url + "/image").status_code == 403
 
 
@@ -73,10 +94,10 @@ def test_granice_i_obavezna_polja(client, prijava, napravi_korisnika):
     for ime in PODACI.keys() - {"besplatno"}:
         podaci = PODACI.copy()
         del podaci[ime]
-        assert client.post(URL, json=podaci).status_code == 400, ime
+        assert dodaj(client, podaci).status_code == 400, ime
     for znak in (-1, 1):
         podaci = dict(PODACI, latitude=90 * znak, longitude=180 * znak)
-        assert client.post(URL, json=podaci).status_code == 201
+        assert dodaj(client, podaci).status_code == 201
     assert len(client.get(URL + "/mine").json["lokacije"]) == 2
 
 
@@ -89,15 +110,16 @@ def test_neispravna_izmena_ne_menja_podatke(client, lokacija):
 
 def test_ogranicenje_slike(client, lokacija):
     _, url = lokacija
+    prethodna = client.get(url).json["slika"]
     assert client.post(url + "/image").status_code == 400
     slika = BytesIO(b"\xff\xd8\xff" + bytes(2 * 1024 * 1024))
     assert client.post(url + "/image", data={"slika": (slika, "x.jpg")}).status_code == 400
-    assert client.get(URL + "/mine").json["lokacije"][0]["slika"] is None
+    assert client.get(URL + "/mine").json["lokacije"][0]["slika"] == prethodna
 
 
 def test_javna_lista_i_detalj(client, lokacija, prijava):
     autor, url = lokacija
-    client.post(URL, json=dict(PODACI, naziv="Ada"))
+    dodaj(client, dict(PODACI, naziv="Ada"))
     prijava(None)
 
     lista = client.get(URL).json["lokacije"]

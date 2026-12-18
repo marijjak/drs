@@ -84,6 +84,7 @@ export default function MojeLokacije() {
     event.preventDefault();
     const forma = new FormData(event.currentTarget);
     const slika = forma.get("slika");
+    if (!unos.slika && !slika.name) return prijavi("Izaberite sliku lokacije.");
     if (slika.name && (!/\.(png|jpe?g)$/i.test(slika.name) || !slika.size || slika.size > 2097152)) {
       return prijavi("Izaberite JPG ili PNG sliku do 2 MB.");
     }
@@ -102,23 +103,21 @@ export default function MojeLokacije() {
 
     cekaj(true);
     prijavi("");
-    let rezultat;
     try {
-      rezultat = unos.id
-        ? await posaljiZahtev("put", ruta + "/" + unos.id, podaci)
-        : await posaljiZahtev("post", ruta, podaci);
+      let telo = podaci;
       if (slika.name) {
-        const fajl = new FormData();
-        fajl.append("slika", slika);
-        rezultat = await posaljiZahtev("post", ruta + "/" + rezultat.id + "/image", fajl);
+        telo = new FormData();
+        telo.append("podaci", JSON.stringify(podaci));
+        telo.append("slika", slika);
       }
+      const rezultat = unos.id
+        ? await posaljiZahtev("put", ruta + "/" + unos.id, telo)
+        : await posaljiZahtev("post", ruta, telo);
+      postaviListu([rezultat, ...lista.filter(l => l.id !== rezultat.id)]);
       postaviUnos(null);
     } catch (e) {
-      if (rezultat) postaviUnos(rezultat);
-      prijavi((rezultat ? "Lokacija je sačuvana bez nove slike. " : "") +
-        (e.greska || "Čuvanje nije uspelo."));
+      prijavi(e.greska || "Čuvanje nije uspelo.");
     } finally {
-      if (rezultat) postaviListu([rezultat, ...lista.filter(l => l.id !== rezultat.id)]);
       cekaj(false);
     }
   }
@@ -171,7 +170,7 @@ export default function MojeLokacije() {
           </label>
         ))}
         <label className="polje">Slika lokacije (JPG ili PNG do 2 MB)
-          <input name="slika" type="file" accept="image/png,image/jpeg" />
+          <input required={!unos.slika} name="slika" type="file" accept="image/png,image/jpeg" />
         </label>
         <div className="mreza">
           {Object.entries(oznake).map(([ime, naslov]) => (

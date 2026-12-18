@@ -7,7 +7,7 @@ vi.mock("../api/klijent", () => ({ posaljiZahtev: vi.fn(), API_URL: "" }));
 
 it("autor menja vrste riba i proverava koordinate i broj ribolovaca", async () => {
   const lokacija = {
-    id: 8, naziv: "Tisa", tip_vode: "reka", sezona: "leto", doba_dana: "jutro",
+    id: 8, slika: "tisa.jpg", naziv: "Tisa", tip_vode: "reka", sezona: "leto", doba_dana: "jutro",
     trajanje_izleta: "2 sata", latitude: 45, longitude: 20, broj_ribolovaca: 2,
     ciljne_ribe: ["som"], tezina: "srednji", tehnika: "plovak", oprema_mamci: "crvi",
   };

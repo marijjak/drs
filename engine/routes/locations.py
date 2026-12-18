@@ -1,3 +1,4 @@
+import json
 from functools import wraps
 
 from flask import Blueprint, current_app, request
@@ -31,7 +32,7 @@ def vlasnik(f):
 
 @locations_bp.errorhandler(ValidationError)
 def neispravno(e):
-    return {"greska": "Proverite polja: " + ", ".join(e.messages), "greske": e.messages}, 400
+    return {"greska": "Proverite označena polja.", "greske": e.messages}, 400
 
 
 def sacuvaj():
@@ -64,11 +65,35 @@ def moje():
     return {"lokacije": [l.to_dict() for l in upit.order_by(Location.id.desc())]}
 
 
+def ucitaj_sliku():
+    fajl = request.files.get("slika")
+    if not fajl:
+        raise ValidationError({"slika": ["Izaberite sliku lokacije."]})
+    sadrzaj = fajl.read(MAX_VELICINA_SLIKE + 1)
+    try:
+        tip = proveri_sliku(fajl.filename, sadrzaj)
+    except ValueError as e:
+        raise ValidationError({"slika": [str(e)]}) from e
+    return sacuvaj_sliku(sadrzaj, tip, current_app.config["UPLOAD_FOLDER"])
+
+
+def podaci_lokacije():
+    if request.mimetype == "multipart/form-data":
+        try:
+            podaci = json.loads(request.form.get("podaci", ""))
+        except ValueError as e:
+            raise ValidationError({"_schema": ["Neispravni podaci lokacije."]}) from e
+    else:
+        podaci = request.get_json(silent=True)
+    return sema.load(podaci)
+
+
 @locations_bp.post("")
 @auth_veza.role_required("autor")
 def dodaj():
-    podaci = sema.load(request.get_json(silent=True))
+    podaci = podaci_lokacije()
     lokacija = Location(autor_id=auth_veza.trenutni_korisnik().id, **podaci)
+    lokacija.slika = ucitaj_sliku()
     db.session.add(lokacija)
     sacuvaj()
     return lokacija.to_dict(), 201
@@ -77,7 +102,9 @@ def dodaj():
 @locations_bp.put("/<int:id>")
 @vlasnik
 def izmeni(lokacija):
-    podaci = sema.load(request.get_json(silent=True))
+    podaci = podaci_lokacije()
+    if "slika" in request.files or not lokacija.slika:
+        lokacija.slika = ucitaj_sliku()
     for ime, vrednost in podaci.items():
         setattr(lokacija, ime, vrednost)
     sacuvaj()
@@ -95,14 +122,6 @@ def obrisi(lokacija):
 @locations_bp.post("/<int:id>/image")
 @vlasnik
 def slika(lokacija):
-    fajl = request.files.get("slika")
-    if not fajl:
-        return {"greska": "Izaberite sliku."}, 400
-    sadrzaj = fajl.read(MAX_VELICINA_SLIKE + 1)
-    try:
-        tip = proveri_sliku(fajl.filename, sadrzaj)
-    except ValueError as e:
-        return {"greska": str(e)}, 400
-    lokacija.slika = sacuvaj_sliku(sadrzaj, tip, current_app.config["UPLOAD_FOLDER"])
+    lokacija.slika = ucitaj_sliku()
     sacuvaj()
     return lokacija.to_dict()
