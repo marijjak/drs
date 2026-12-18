@@ -4,7 +4,11 @@ from datetime import date
 import click
 
 from extensions import db
+from models.location import Location
 from models.user import User
+from podaci_za_test import TEST_LOKACIJE
+from services.cache import invalidate_location_caches
+from services.email import send_email
 from services.zahtevi_uloga import ULOGA_ADMIN, ULOGA_AUTOR, ULOGA_RIBOLOVAC
 
 TEST_KORISNICI = [
@@ -25,6 +29,14 @@ def _dodaj(ime, prezime, email, rodjen, pol, ulica, broj, uloga, lozinka):
     )
     korisnik.postavi_lozinku(lozinka)
     db.session.add(korisnik)
+    return True
+
+
+def _dodaj_lokaciju(email, podaci):
+    autor = User.query.filter_by(email=email).first()
+    if Location.query.filter_by(autor_id=autor.id, naziv=podaci["naziv"]).first():
+        return False
+    db.session.add(Location(autor_id=autor.id, **podaci))
     return True
 
 
@@ -49,6 +61,17 @@ def registruj_komande(app):
     @app.cli.command("seed")
     def seed():
         lozinka = _obavezno("TEST_LOZINKA")
-        broj = sum(_dodaj(*podaci, lozinka) for podaci in TEST_KORISNICI)
+        korisnika = sum(_dodaj(*podaci, lozinka) for podaci in TEST_KORISNICI)
+        lokacija = sum(_dodaj_lokaciju(email, podaci) for email, podaci in TEST_LOKACIJE)
         db.session.commit()
-        click.echo(f"Dodato test korisnika: {broj}.")
+        invalidate_location_caches()
+        click.echo(f"Dodato test korisnika: {korisnika}, lokacija: {lokacija}.")
+
+    @app.cli.command("probni-mejl")
+    @click.argument("primalac")
+    def probni_mejl(primalac):
+        proces = send_email(primalac, "Probni mejl", "Slanje mejlova sa platforme radi.")
+        proces.join()
+        if proces.exitcode:
+            raise click.ClickException("Mejl nije poslat. Proveri SMTP podatke u .env.")
+        click.echo("Mejl je poslat." if app.config["SMTP_HOST"] else "SMTP_HOST je prazan, mejl je samo ispisan.")

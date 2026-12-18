@@ -20,7 +20,6 @@ POLJA_PROFILA = ["ime", "prezime", "email", "datum_rodjenja", "pol", "drzava", "
 
 def korisnik_u_dict(korisnik):
     """Javni podaci o korisniku (bez lozinke)."""
-    # TODO (Lana): ako User dobije to_dict(), koristiti njega.
     podaci = {"id": korisnik.id, "uloga": korisnik.uloga, "slika": korisnik.slika}
     for polje in POLJA_PROFILA:
         vrednost = getattr(korisnik, polje)

@@ -11,7 +11,6 @@ class RoleRequest(db.Model):
     __tablename__ = "role_requests"
 
     id = db.Column(db.Integer, primary_key=True)
-    # TODO (Lana): proveriti da se tabela korisnika zove "users"
     user_id = db.Column(
         db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
