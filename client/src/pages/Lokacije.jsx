@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { sacuvaneLokacije, sveLokacije, urlSlikeLokacije } from "../api/lokacije";
 import Filteri from "../components/Filteri";
 import KartaReka from "../components/KartaReka";
+import Ocena from "../components/Ocena";
 import Sifra from "../components/Sifra";
 import { useAuth } from "../context/AuthContext";
 import { opisVode, polje } from "../utils/karta";
@@ -25,6 +26,7 @@ function Red({ lokacija: l, aktivna, izabrana, naPrelaz, naIzbor }) {
         <p className="red-uslovi">
           <span><span className="samo-citac">Riba: </span>{velikoSlovo(l.ciljne_ribe.join(", "))}</span>
           <span><span className="samo-citac">Najbolje vreme: </span>{velikoSlovo(l.sezona)} · {l.doba_dana}</span>
+          <Ocena prosek={l.prosecna_ocena} broj={l.broj_ocena} />
         </p>
       </div>
       {l.slika && <img className="red-slika" src={urlSlikeLokacije(l.slika)} alt="" />}

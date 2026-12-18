@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { jednaLokacija, urlSlikeLokacije } from "../api/lokacije";
+import OcenaIOmiljena from "../components/OcenaIOmiljena";
 import Sifra from "../components/Sifra";
 import { useAuth } from "../context/AuthContext";
 import { najblizeMesto, opisVode, polje } from "../utils/karta";
@@ -75,6 +76,9 @@ export default function Lokacija() {
               <li>{l.potrebna_dozvola ? "Potrebna dozvola" : "Dozvola nije označena"}</li>
             </ul>
           </header>
+
+          <OcenaIOmiljena key={l.id} lokacija={l} naPromenu={(idLokacije, novo) =>
+            postavi((stara) => (stara?.id === idLokacije ? { ...stara, ...novo } : stara))} />
 
           <section className="za-izlazak">
             <h2>Za izlazak</h2>
