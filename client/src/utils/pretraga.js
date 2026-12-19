@@ -47,8 +47,12 @@ export function filtriraj(lokacije, f) {
   );
 }
 
-export function brojLokacija(n) {
+function saMnozinom(n, malo, mnogo) {
   const d = n % 10;
   const s = n % 100;
-  return `${n} ${d >= 2 && d <= 4 && (s < 12 || s > 14) ? "lokacije" : "lokacija"}`;
+  return `${n} ${d >= 2 && d <= 4 && (s < 12 || s > 14) ? malo : mnogo}`;
 }
+
+export const brojLokacija = (n) => saMnozinom(n, "lokacije", "lokacija");
+
+export const brojOcena = (n) => saMnozinom(n, "ocene", "ocena");

@@ -273,6 +273,16 @@ main > .lokacija { max-width: none; }
 .za-odluku { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--jaka-linija); font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
 .za-odluku li { padding: 10px 0; border-bottom: 1px solid var(--linija); }
 .lokacija h2 { font-size: 1.5rem; margin: 0 0 14px; }
+.ocena { font-weight: 600; white-space: nowrap; }
+.zvezda { color: var(--zuto); }
+.ocenjivanje { margin: 0 0 24px; }
+.ocenjivanje p { margin: 0 0 10px; }
+.ocenjivanje-red { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+.zvezde { display: flex; align-items: center; }
+.zvezde button { padding: 0 4px; border: 0; background: none; color: var(--ivica); font-size: 1.75rem; line-height: 1.2; }
+.zvezde button:hover:not(:disabled) { background: none; }
+.zvezde button.puna { color: var(--zuto); }
+.zvezde .pomoc { margin-left: 8px; }
 .za-izlazak .siroko { grid-column: 1 / -1; }
 .za-izlazak dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0 0 22px; }
 .za-izlazak dt, .lokacija-beleske dt { color: var(--tiho); font-size: 0.875rem; }

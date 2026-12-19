@@ -130,6 +130,17 @@ Token se šalje u zaglavlju `Authorization: Bearer <token>`.
 
 Pretraga i filteri rade u klijentu (`utils/pretraga.js`). Reke na karti su u `podaci/vode.json` i potiču iz OpenStreetMap-a.
 
+## Ocene i omiljene
+
+| Ruta | Opis |
+|---|---|
+| `POST /api/locations/<id>/rating` | ocena od 1 do 5, npr. `{"ocena": 4}`; nova ocena menja staru, autor ne ocenjuje svoju lokaciju |
+| `POST /api/locations/<id>/favorite` | dodaje lokaciju u omiljene |
+| `DELETE /api/locations/<id>/favorite` | uklanja lokaciju iz omiljenih |
+| `GET /api/users/me/favorites` | omiljene lokacije prijavljenog korisnika |
+
+Sve rute traže prijavu. `GET /api/locations` i `GET /api/locations/<id>` vraćaju i `prosecna_ocena` i `broj_ocena`, a jedna lokacija i `broj_omiljenih`, `moja_ocena` i `omiljena`.
+
 ## Redis ključevi
 
 | Ključ | Značenje | TTL |
