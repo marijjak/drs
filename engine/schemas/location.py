@@ -19,7 +19,10 @@ class Oznaka(fields.Boolean):
 
 class LocationSchema(Schema):
     naziv = tekst(150)
-    tip_vode = tekst(80)
+    tip_vode = Tekst(required=True, validate=validate.OneOf(
+        ["reka", "jezero", "kanal", "more", "šljunčara", "potok", "bara", "ribnjak", "ostalo"],
+        error="Izaberite tip vode sa liste.",
+    ))
     sezona = tekst(100)
     doba_dana = tekst(100)
     trajanje_izleta = tekst(100)
