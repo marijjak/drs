@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { jednaLokacija, urlSlikeLokacije } from "../api/lokacije";
 import OcenaIOmiljena from "../components/OcenaIOmiljena";
 import Sifra from "../components/Sifra";
+import UloviLokacije from "../components/UloviLokacije";
 import { useAuth } from "../context/AuthContext";
 import { najblizeMesto, opisVode, polje } from "../utils/karta";
 import { koraci, velikoSlovo } from "../utils/pretraga";
@@ -27,6 +28,7 @@ export default function Lokacija() {
   const [l, postavi] = useState(null);
   const [greska, postaviGresku] = useState(null);
   const povratak = state?.povratak || "/";
+  const promeni = (idLokacije, novo) => postavi((stara) => (stara?.id === idLokacije ? { ...stara, ...novo } : stara));
 
   useEffect(() => {
     let aktivno = true;
@@ -77,8 +79,7 @@ export default function Lokacija() {
             </ul>
           </header>
 
-          <OcenaIOmiljena key={l.id} lokacija={l} naPromenu={(idLokacije, novo) =>
-            postavi((stara) => (stara?.id === idLokacije ? { ...stara, ...novo } : stara))} />
+          <OcenaIOmiljena key={l.id} lokacija={l} naPromenu={promeni} />
 
           <section className="za-izlazak">
             <h2>Za izlazak</h2>
@@ -123,6 +124,8 @@ export default function Lokacija() {
           <p className="oprema">{l.oprema_mamci}</p>
         </section>
       </div>
+
+      <UloviLokacije key={`ulovi-${l.id}`} lokacija={l} naPromenu={promeni} />
     </article>
   );
 }

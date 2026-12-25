@@ -23,6 +23,7 @@ export default function Navbar() {
         <Link to="/" className="logo">Ribolovne lokacije</Link>
         <NavLink to="/" end>Lokacije</NavLink>
         {korisnik && <NavLink to="/omiljene">Moje omiljene</NavLink>}
+        {["ribolovac", "autor"].includes(korisnik?.uloga) && <NavLink to="/moji-ulovi">Moji ulovi</NavLink>}
         {korisnik && <NavLink to="/profil">Moj profil</NavLink>}
         {korisnik?.uloga === "autor" && <NavLink to="/moje-lokacije">Moje lokacije</NavLink>}
         {korisnik?.uloga === "admin" && (

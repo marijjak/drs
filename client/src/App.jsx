@@ -7,6 +7,7 @@ import Lokacija from "./pages/Lokacija";
 import Lokacije from "./pages/Lokacije";
 import MojeLokacije from './pages/MojeLokacije';
 import MojeOmiljene from "./pages/MojeOmiljene";
+import MojiUlovi from "./pages/MojiUlovi";
 import MojProfil from "./pages/MojProfil";
 import Prijava from "./pages/Prijava";
 import Registracija from "./pages/Registracija";
@@ -24,6 +25,9 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/profil" element={<MojProfil />} />
             <Route path="/omiljene" element={<MojeOmiljene />} />
+          </Route>
+          <Route element={<ProtectedRoute uloge={["ribolovac", "autor"]} />}>
+            <Route path="/moji-ulovi" element={<MojiUlovi />} />
           </Route>
           <Route element={<ProtectedRoute uloge={["autor"]} />}>
             <Route path="/moje-lokacije" element={<MojeLokacije />} />
