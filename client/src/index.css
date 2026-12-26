@@ -99,15 +99,8 @@ th, td { padding: 12px 14px; border: 0; border-bottom: 1px solid var(--linija); 
 th { font-weight: 600; }
 td button { padding: 6px 14px; background: transparent; color: var(--voda); }
 td button:hover:not(:disabled) { background: var(--voda-svetla); color: var(--voda-tamna); }
-table + *, main > div > div + table { margin-top: 24px; }
+table + * { margin-top: 24px; }
 main > div { overflow-x: auto; }
-main > div > form { margin-top: 24px; }
-main > div > form > div { margin-bottom: 16px; }
-main > div > form > div > label { font-weight: 600; }
-main > div > form :is(input, select) { width: 100%; margin-top: 6px; font-weight: 400; }
-main > div > ul { list-style: none; margin: 0; padding: 0; }
-main > div > ul li { padding: 12px 0; border-bottom: 1px solid var(--linija); }
-main > div > ul button { padding: 6px 14px; margin-left: 8px; }
 
 .lokacije article { border-top: 1px solid var(--linija); margin-top: 28px; padding-top: 24px; overflow-wrap: anywhere; }
 .lokacije article h2 { margin: 12px 0 4px; font-size: 1.625rem; }
@@ -375,6 +368,17 @@ main > .profil { max-width: 1040px; }
 .profil-uloga [role="status"] { margin-top: 6px; font-weight: 600; }
 .profil-uloga [role="status"]:empty { display: none; }
 .akcije-red { display: flex; gap: 10px; }
+
+.kartica.siroka { max-width: 960px; overflow-x: auto; }
+.zahtevi { list-style: none; margin: 0; padding: 0; }
+.zahtevi li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid var(--linija); }
+.zahtevi button { padding: 6px 14px; }
+.novo { color: var(--uspeh); font-weight: 600; }
+.modal-pozadina { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.6); }
+.modal { width: 100%; max-width: 440px; padding: 24px; background: var(--papir); border: 1px solid var(--jaka-linija); border-radius: 8px; }
+.brojevi { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 20px; margin: 0; }
+.brojevi dt { color: var(--tiho); }
+.brojevi dd { margin: 4px 0 0; font-family: var(--naslov); font-size: 2.5rem; font-weight: 700; line-height: 1; }
 
 @container (max-width: 460px) {
   .filteri, .filteri-dodatni { grid-template-columns: 1fr 1fr; }

@@ -14,6 +14,9 @@ dist/
 # Upload-ovane slike
 uploads/
 
+# PDF izveštaji
+izvestaji/
+
 # Editori
 .idea/
 .vscode/

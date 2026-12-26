@@ -47,3 +47,5 @@ class Config:
     UPLOAD_FOLDER = os.environ.get(
         "UPLOAD_FOLDER", os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
     )
+    # Van foldera uploads, jer su slike javne, a izveštaj sme da preuzme samo admin.
+    REPORT_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "izvestaji")

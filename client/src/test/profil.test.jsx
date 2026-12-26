@@ -2,11 +2,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
-import { izmeniProfil, mojProfil, postaviSliku, zatraziUloguAutora } from "../api/marija";
+import { izmeniProfil, mojProfil, postaviSliku, zatraziUloguAutora } from "../api/profil";
 import { AuthProvider } from "../context/AuthContext";
 import MojProfil from "../pages/MojProfil";
 
-vi.mock("../api/marija", () => ({
+vi.mock("../api/profil", () => ({
   mojProfil: vi.fn(),
   izmeniProfil: vi.fn(),
   postaviSliku: vi.fn(),

@@ -2,6 +2,7 @@ import { Link, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminKorisnici from "./pages/AdminKorisnici";
+import AdminPregled from "./pages/AdminPregled";
 import AdminZahtevi from "./pages/AdminZahtevi";
 import Lokacija from "./pages/Lokacija";
 import Lokacije from "./pages/Lokacije";
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="/moje-lokacije" element={<MojeLokacije />} />
           </Route>
           <Route element={<ProtectedRoute uloge={["admin"]} />}>
+            <Route path="/admin" element={<AdminPregled />} />
             <Route path="/admin/korisnici" element={<AdminKorisnici />} />
             <Route path="/admin/zahtevi" element={<AdminZahtevi />} />
           </Route>

@@ -18,6 +18,10 @@ class LazniSocket:
 
 
 ADMIN_RUTE = [
+    ("get", "/api/admin/stats"),
+    ("post", "/api/admin/reports"),
+    ("get", "/api/admin/reports/1"),
+    ("get", "/api/admin/reports/1/pdf"),
     ("get", "/api/admin/users"),
     ("delete", "/api/admin/users/1"),
     ("get", "/api/admin/role-requests"),
@@ -116,6 +120,35 @@ def _zahtev(client, prijava, napravi_korisnika):
     zahtev_id = client.post("/api/users/me/role-request").json["id"]
     prijava(napravi_korisnika(uloga="admin"))
     return ribolovac, zahtev_id
+
+
+@pytest.fixture
+def mejlovi(monkeypatch):
+    poslati = []
+    monkeypatch.setattr("routes.admin.send_email", lambda *mejl: poslati.append(mejl))
+    return poslati
+
+
+@pytest.mark.parametrize("telo, naslov, deo_teksta", [
+    ({"odluka": "odobren"}, "Zahtev za ulogu autora je odobren", "objavljujete ribolovne lokacije"),
+    ({"odluka": "odbijen", "razlog": "Nepotpun profil."}, "Zahtev za ulogu autora je odbijen", "Nepotpun profil."),
+])
+def test_korisnik_dobija_mejl_o_odluci(client, prijava, napravi_korisnika, mejlovi, telo, naslov, deo_teksta):
+    ribolovac, zahtev_id = _zahtev(client, prijava, napravi_korisnika)
+
+    client.put(f"/api/admin/role-requests/{zahtev_id}", json=telo)
+
+    [(primalac, poslat_naslov, tekst)] = mejlovi
+    assert (primalac, poslat_naslov) == (ribolovac.email, naslov)
+    assert deo_teksta in tekst
+
+
+def test_neispravna_odluka_ne_salje_mejl(client, prijava, napravi_korisnika, mejlovi):
+    _, zahtev_id = _zahtev(client, prijava, napravi_korisnika)
+
+    client.put(f"/api/admin/role-requests/{zahtev_id}", json={"odluka": "odbijen"})
+
+    assert mejlovi == []
 
 
 def test_odobravanje_menja_ulogu_u_autor(client, prijava, napravi_korisnika):

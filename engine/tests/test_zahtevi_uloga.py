@@ -4,6 +4,7 @@ from services.zahtevi_uloga import (
     NA_CEKANJU,
     ODBIJEN,
     ODOBREN,
+    mejl_o_odluci,
     nova_uloga,
     obradi_odluku,
     poruka_za_admine,
@@ -78,3 +79,15 @@ def test_poruka_za_admine():
         "ime": "Pera",
         "vreme": "2026-12-16T12:00:00",
     }
+
+
+def test_mejl_o_odobrenom_zahtevu():
+    naslov, tekst = mejl_o_odluci("Pera", ODOBREN)
+    assert naslov == "Zahtev za ulogu autora je odobren"
+    assert "Zdravo Pera" in tekst
+
+
+def test_mejl_o_odbijenom_zahtevu_sadrzi_razlog():
+    naslov, tekst = mejl_o_odluci("Pera", ODBIJEN, "Nepotpun profil.")
+    assert naslov == "Zahtev za ulogu autora je odbijen"
+    assert "Razlog: Nepotpun profil." in tekst

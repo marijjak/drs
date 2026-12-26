@@ -30,9 +30,9 @@ api.interceptors.response.use(
   }
 );
 
-export async function posaljiZahtev(metoda, putanja, telo) {
+export async function posaljiZahtev(metoda, putanja, telo, opcije) {
   try {
-    const odgovor = await api.request({ method: metoda, url: putanja, data: telo });
+    const odgovor = await api.request({ method: metoda, url: putanja, data: telo, ...opcije });
     return odgovor.status === 204 ? null : odgovor.data;
   } catch (greska) {
     if (!greska.response) throw { status: 0, greska: "Server trenutno nije dostupan." };
