@@ -1,10 +1,10 @@
-# Zahtevi za ulogu autora (Marija).
+# Zahtevi za ulogu autora.
 #
 # Pravila bez baze: ko sme da pošalje zahtev, kako admin donosi odluku
 # i poruka za /ws/admin. Rute (routes/users.py, routes/admin.py) samo
 # pozivaju ove funkcije, pa se pravila testiraju i bez baze.
 
-# Uloge korisnika (uskladiti sa User modelom kad ga Lana doda)
+# Uloge korisnika
 ULOGA_RIBOLOVAC = "ribolovac"
 ULOGA_AUTOR = "autor"
 ULOGA_ADMIN = "admin"

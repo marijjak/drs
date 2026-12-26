@@ -1,4 +1,4 @@
-# Vreme (Marija). U bazi se čuva UTC, a baza ne pamti vremensku zonu.
+# Vreme. U bazi se čuva UTC, a baza ne pamti vremensku zonu.
 
 from datetime import timezone
 

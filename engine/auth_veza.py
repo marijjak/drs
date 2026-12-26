@@ -10,10 +10,6 @@ from models.user import User
 from services.prijava import je_na_crnoj_listi
 
 
-def user_model():
-    return User
-
-
 def trenutni_korisnik():
     try:
         verify_jwt_in_request()

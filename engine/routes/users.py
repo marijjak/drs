@@ -1,4 +1,4 @@
-# Profil prijavljenog korisnika i zahtev za ulogu autora (Marija).
+# Profil prijavljenog korisnika i zahtev za ulogu autora.
 
 from flask import Blueprint, current_app, jsonify, request
 from marshmallow import ValidationError
@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 import auth_veza
 from extensions import db
 from models.role_request import RoleRequest
+from models.user import User
 from schemas.profil import ProfilSchema
 from services.slike import proveri_sliku, sacuvaj_sliku
 from services.vreme import utc_iso
@@ -42,7 +43,6 @@ def izmeni_profil():
     except ValidationError as e:
         return jsonify({"greske": e.messages}), 400
 
-    User = auth_veza.user_model()
     zauzet = User.query.filter(User.email == podaci["email"], User.id != korisnik.id).first()
     if zauzet:
         return jsonify({"greske": {"email": ["Ovaj email već koristi drugi korisnik."]}}), 409

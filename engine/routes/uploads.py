@@ -1,4 +1,4 @@
-# Služenje upload-ovanih slika (Marija).
+# Služenje upload-ovanih slika.
 
 import os
 
