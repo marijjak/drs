@@ -11,6 +11,7 @@ from routes.catches import catches_bp
 from routes.favorites import favorites_bp
 from routes.health import health_bp
 from routes.ratings import ratings_bp
+from routes.reports import reports_bp
 from routes.uploads import uploads_bp
 from routes.users import users_bp
 from services.prijava import je_na_crnoj_listi
@@ -46,6 +47,7 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(reports_bp)
     app.register_blueprint(uploads_bp)
     app.register_blueprint(ratings_bp)
     app.register_blueprint(favorites_bp)

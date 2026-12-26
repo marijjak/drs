@@ -13,6 +13,7 @@ flask-cors = "*"
 redis = "*"
 mysql-connector-python = "*"
 gunicorn = "*"
+reportlab = "<5"
 
 [dev-packages]
 pytest = "*"

@@ -1,10 +1,10 @@
-# Zahtevi za ulogu autora (Marija).
+# Zahtevi za ulogu autora.
 #
 # Pravila bez baze: ko sme da pošalje zahtev, kako admin donosi odluku
 # i poruka za /ws/admin. Rute (routes/users.py, routes/admin.py) samo
 # pozivaju ove funkcije, pa se pravila testiraju i bez baze.
 
-# Uloge korisnika (uskladiti sa User modelom kad ga Lana doda)
+# Uloge korisnika
 ULOGA_RIBOLOVAC = "ribolovac"
 ULOGA_AUTOR = "autor"
 ULOGA_ADMIN = "admin"
@@ -57,3 +57,17 @@ def poruka_za_admine(zahtev_id, korisnik_id, ime, vreme=None):
         "ime": ime,
         "vreme": vreme,
     }
+
+
+def mejl_o_odluci(ime, status, razlog=None):
+    """Naslov i tekst mejla koji korisnik dobija kad administrator donese odluku."""
+    if status == ODOBREN:
+        return (
+            "Zahtev za ulogu autora je odobren",
+            f"Zdravo {ime},\n\nvaš zahtev za ulogu autora je odobren. "
+            "Sada možete da objavljujete ribolovne lokacije.",
+        )
+    return (
+        "Zahtev za ulogu autora je odbijen",
+        f"Zdravo {ime},\n\nvaš zahtev za ulogu autora je odbijen.\nRazlog: {razlog}",
+    )

@@ -5,6 +5,7 @@ from flask import request
 
 import auth_veza
 from extensions import sock
+from services.zahtevi_uloga import ULOGA_ADMIN
 
 # Svi trenutno otvoreni admin WebSocket-i.
 # flask-sock svaku konekciju opslužuje u posebnoj niti, pa listu čuvamo lock-om.
@@ -17,7 +18,7 @@ def je_admin_token(token):
     if not token:
         return False
     korisnik = auth_veza.korisnik_iz_tokena(token)
-    return korisnik is not None and korisnik.uloga == "admin"
+    return korisnik is not None and korisnik.uloga == ULOGA_ADMIN
 
 
 @sock.route("/ws/admin")

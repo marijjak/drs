@@ -28,6 +28,7 @@ export default function Navbar() {
         {korisnik?.uloga === "autor" && <NavLink to="/moje-lokacije">Moje lokacije</NavLink>}
         {korisnik?.uloga === "admin" && (
           <>
+            <NavLink to="/admin" end>Pregled</NavLink>
             <NavLink to="/admin/korisnici">Korisnici</NavLink>
             <NavLink to="/admin/zahtevi">Zahtevi</NavLink>
           </>

@@ -8,7 +8,8 @@ export function danas() {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 }
 
-export function proveriRegistraciju(forma) {
+// Polja koja su ista pri registraciji i izmeni profila.
+export function proveriLicnePodatke(forma) {
   const greske = {};
   for (const [polje, max] of Object.entries(DUZINE)) {
     const vrednost = forma[polje].trim();
@@ -21,6 +22,11 @@ export function proveriRegistraciju(forma) {
   if (!forma.datum_rodjenja) greske.datum_rodjenja = "Datum rođenja je obavezno polje.";
   else if (forma.datum_rodjenja >= danas()) greske.datum_rodjenja = "Datum rođenja mora biti u prošlosti.";
   if (!["muski", "zenski"].includes(forma.pol)) greske.pol = "Izaberite pol.";
+  return greske;
+}
+
+export function proveriRegistraciju(forma) {
+  const greske = proveriLicnePodatke(forma);
   if (forma.lozinka.length < 8) greske.lozinka = "Lozinka mora imati najmanje 8 znakova.";
   else if (forma.lozinka.length > 128) greske.lozinka = "Najviše 128 znakova.";
   if (forma.ponovljena !== forma.lozinka) greske.ponovljena = "Lozinke se ne poklapaju.";

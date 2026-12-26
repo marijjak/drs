@@ -152,6 +152,17 @@ Sve rute traže prijavu. `GET /api/locations` i `GET /api/locations/<id>` vraća
 
 Slika je opciona. Kad se šalje, zahtev je `multipart/form-data` sa poljima `podaci` (JSON kao gore) i `slika`. Vrsta ribe se čuva malim slovima. `GET /api/locations/<id>` vraća i `ulovi` i `rekordni_ulov` (najteža riba, ili `null`).
 
+## Administracija
+
+| Ruta | Opis |
+|---|---|
+| `GET /api/admin/stats` | broj autora, ribolovaca, njihov zbir i broj lokacija |
+| `POST /api/admin/reports` | pokreće pravljenje PDF izveštaja, vraća `202` i `report_id` |
+| `GET /api/admin/reports/<id>` | status izveštaja: `u_obradi`, `gotov` ili `greska` |
+| `GET /api/admin/reports/<id>/pdf` | preuzimanje gotovog izveštaja |
+
+Kad admin odobri ili odbije zahtev za ulogu autora, korisnik dobija mejl.
+
 ## Redis ključevi
 
 | Ključ | Značenje | TTL |
@@ -159,7 +170,10 @@ Slika je opciona. Kad se šalje, zahtev je `multipart/form-data` sa poljima `pod
 | `login_fail:{email}` | broj neuspešnih prijava | 15 min od poslednjeg pokušaja |
 | `login_block:{email}` | blokada posle 3 neuspešna pokušaja | 15 min |
 | `blacklist:{jti}` | odjavljen token | do isteka tokena |
+| `report:{id}` | status PDF izveštaja | 5 min u obradi, zatim 1 h |
 
 ## Procesi
 
 `services/email.py`: `send_email(to, subject, body)` šalje mejl u zasebnom procesu, pa HTTP zahtev ne čeka. Kad je `SMTP_HOST` prazan, mejl se samo ispisuje u log engine-a.
+
+`services/izvestaj.py`: `pokreni_izvestaj(podaci)` pravi PDF u zasebnom procesu i odmah vraća id izveštaja. Kad proces završi, sam upisuje status u Redis, a klijent ga proverava na 2 sekunde.

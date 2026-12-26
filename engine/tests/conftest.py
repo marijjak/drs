@@ -24,6 +24,7 @@ class TestConfig(Config):
 @pytest.fixture
 def app(tmp_path):
     TestConfig.UPLOAD_FOLDER = str(tmp_path / "uploads")
+    TestConfig.REPORT_FOLDER = str(tmp_path / "izvestaji")
     app = create_app(TestConfig)
     app.extensions["redis"] = fakeredis.FakeRedis(decode_responses=True)
     with app.app_context():
