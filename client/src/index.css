@@ -301,6 +301,23 @@ main > .lokacija { max-width: none; }
 .beleska li::before { content: counter(korak); font-family: var(--naslov); font-size: 1.75rem; font-weight: 600; line-height: 1; color: var(--voda); }
 .beleska > p { margin: 14px 0 0; color: var(--tiho); }
 
+.lokacija-ulovi { max-width: 1240px; margin: 56px auto 0; padding: 0 40px; }
+.lokacija-ulovi-vrh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+.lokacija .lokacija-ulovi-vrh h2 { margin: 0; }
+.rekord strong { display: block; font-size: 1.375rem; }
+.forma-ulova { margin: 4px 0 24px; padding: 20px 24px 24px; background: var(--povrsina); border: 1px solid var(--jaka-linija); border-radius: 4px; }
+.forma-ulova .akcije { margin-top: 4px; }
+.ulovi { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--jaka-linija); }
+.ulovi > li { border-bottom: 1px solid var(--linija); }
+.ulovi .forma-ulova { margin: 16px 0; }
+.ulov { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 0; }
+.ulov img { width: 112px; height: 84px; object-fit: cover; border-radius: 3px; }
+.ulov-podaci { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.ulov h3 { margin: 0 0 2px; font-size: 1.375rem; }
+.ulov p { margin: 0; }
+.ulov-mere { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ulov button { padding: 6px 14px; }
+
 main > .profil { max-width: 1040px; }
 .profil-vrh {
   position: relative; overflow: hidden; isolation: isolate;
@@ -372,6 +389,7 @@ main > .profil { max-width: 1040px; }
   .lokacija-karta { height: 360px; min-height: 0; border-left: 0; border-top: 1px solid var(--jaka-linija); }
   .lokacija-beleske { gap: 36px; padding: 0 16px; }
   .lokacija-slika { width: calc(100% - 32px); margin: 24px 16px 0; }
+  .lokacija-ulovi { margin-top: 40px; padding: 0 16px; }
   .karta { overflow: visible; height: auto; }
   .karta::before { content: ""; display: block; height: min(58vh, 120vw); }
   .pregled { position: static; width: auto; margin: 0 16px 16px; }

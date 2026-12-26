@@ -141,6 +141,17 @@ Pretraga i filteri rade u klijentu (`utils/pretraga.js`). Reke na karti su u `po
 
 Sve rute traže prijavu. `GET /api/locations` i `GET /api/locations/<id>` vraćaju i `prosecna_ocena` i `broj_ocena`, a jedna lokacija i `broj_omiljenih`, `moja_ocena` i `omiljena`.
 
+## Dnevnik ulova
+
+| Ruta | Opis |
+|---|---|
+| `POST /api/locations/<id>/catches` | beleži ulov, npr. `{"vrsta": "som", "tezina_kg": 12.5, "duzina_cm": 110, "datum": "2026-06-14"}`; mogu ribolovac i autor |
+| `PUT /api/catches/<id>` | menja svoj ulov, šalju se sva polja |
+| `DELETE /api/catches/<id>` | briše svoj ulov |
+| `GET /api/users/me/catches` | ulovi prijavljenog korisnika, najnoviji prvi |
+
+Slika je opciona. Kad se šalje, zahtev je `multipart/form-data` sa poljima `podaci` (JSON kao gore) i `slika`. Vrsta ribe se čuva malim slovima. `GET /api/locations/<id>` vraća i `ulovi` i `rekordni_ulov` (najteža riba, ili `null`).
+
 ## Redis ključevi
 
 | Ključ | Značenje | TTL |

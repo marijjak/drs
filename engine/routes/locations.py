@@ -7,11 +7,13 @@ from sqlalchemy.orm import joinedload, selectinload
 
 import auth_veza
 from extensions import db
+from models.catch import Catch
 from models.favorite import Favorite
 from models.location import Location
 from models.rating import Rating
 from schemas.location import LocationSchema
 from services.cache import invalidate_location_caches
+from services.catches import rekordni_ulov
 from services.ratings import prosecna_ocena
 from services.slike import MAX_VELICINA_SLIKE, proveri_sliku, sacuvaj_sliku
 
@@ -72,6 +74,15 @@ def jedna(id):
     omiljena = korisnik and Favorite.query.filter_by(user_id=korisnik.id, location_id=id).first()
     podaci["moja_ocena"] = moja.ocena if moja else None
     podaci["omiljena"] = bool(omiljena)
+    ulovi = (
+        Catch.query.filter_by(location_id=id)
+        .options(joinedload(Catch.korisnik), joinedload(Catch.lokacija))
+        .order_by(Catch.datum.desc(), Catch.id.desc())
+        .all()
+    )
+    rekord = rekordni_ulov(ulovi)
+    podaci["ulovi"] = [u.to_dict() for u in ulovi]
+    podaci["rekordni_ulov"] = rekord.to_dict() if rekord else None
     return podaci
 
 
