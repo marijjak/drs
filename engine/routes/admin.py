@@ -1,4 +1,4 @@
-# Administratorske rute (Marija): korisnici i zahtevi za ulogu autora.
+# Administratorske rute (Marija): statistika, korisnici i zahtevi za ulogu autora.
 
 from datetime import datetime
 
@@ -10,9 +10,17 @@ from extensions import db
 from models.role_request import RoleRequest
 from routes.users import korisnik_u_dict
 from schemas.zahtevi import OdlukaSchema
-from services.zahtevi_uloga import ULOGA_ADMIN, nova_uloga, obradi_odluku
+from services.email import send_email
+from services.statistika import brojevi_platforme
+from services.zahtevi_uloga import ULOGA_ADMIN, mejl_o_odluci, nova_uloga, obradi_odluku
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
+
+
+@admin_bp.get("/stats")
+@auth_veza.role_required(ULOGA_ADMIN)
+def statistika():
+    return jsonify(brojevi_platforme())
 
 
 @admin_bp.get("/users")
@@ -79,5 +87,5 @@ def odluci_o_zahtevu(zahtev_id):
     korisnik = db.session.get(auth_veza.user_model(), zahtev.user_id)
     korisnik.uloga = nova_uloga(status, korisnik.uloga)
     db.session.commit()
-    # Posle KT1: korisniku mejl "odobreno" ili "odbijeno: razlog" (Lanin send_email, u procesu).
+    send_email(korisnik.email, *mejl_o_odluci(korisnik.ime, status, razlog))
     return jsonify(zahtev.to_dict())
