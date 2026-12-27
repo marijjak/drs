@@ -1,4 +1,5 @@
 import io
+import os
 
 import pytest
 
@@ -126,7 +127,6 @@ def test_upload_slike(client, prijava, napravi_korisnika, app, ime, sadrzaj):
     )
 
     assert odgovor.status_code == 200
-    import os
     assert os.path.exists(os.path.join(app.config["UPLOAD_FOLDER"], odgovor.json["slika"]))
 
 
@@ -146,6 +146,20 @@ def test_upload_neispravne_slike_vraca_400(client, prijava, napravi_korisnika, i
     )
 
     assert odgovor.status_code == 400
+
+
+def test_nova_slika_brise_staru(client, prijava, napravi_korisnika, app):
+    prijava(napravi_korisnika())
+
+    def posalji(sadrzaj):
+        return client.post("/api/users/me/image", data={"slika": (io.BytesIO(sadrzaj), "slika.png")})
+
+    prva = posalji(PNG).json["slika"]
+    assert "slika" in posalji(b"nije slika").json["greske"]
+    assert os.listdir(app.config["UPLOAD_FOLDER"]) == [prva]
+
+    druga = posalji(PNG).json["slika"]
+    assert os.listdir(app.config["UPLOAD_FOLDER"]) == [druga]
 
 
 def test_prevelika_slika_vraca_400(client, prijava, napravi_korisnika):

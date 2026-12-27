@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from marshmallow import ValidationError
 
 import auth_veza
@@ -11,11 +11,20 @@ from models.role_request import RoleRequest
 from models.user import User
 from routes.users import korisnik_u_dict
 from schemas.zahtevi import OdlukaSchema
+from services.cache import invalidate_location_caches
 from services.email import send_email
+from services.slike import obrisi_slike
 from services.statistika import brojevi_platforme
 from services.zahtevi_uloga import ULOGA_ADMIN, mejl_o_odluci, nova_uloga, obradi_odluku
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
+
+
+def slike_korisnika(korisnik):
+    """Imena svih slika koje ostaju bez vlasnika kad se korisnik obriše."""
+    # Sa lokacijama se brišu i ulovi drugih korisnika na njima.
+    ulovi = korisnik.ulovi + [ulov for lokacija in korisnik.lokacije for ulov in lokacija.ulovi]
+    return [zapis.slika for zapis in (korisnik, *korisnik.lokacije, *ulovi)]
 
 
 @admin_bp.get("/stats")
@@ -39,10 +48,13 @@ def obrisi_korisnika(user_id):
     if korisnik is None:
         return jsonify({"greska": "Korisnik ne postoji."}), 404
 
+    slike = slike_korisnika(korisnik)
     RoleRequest.query.filter_by(user_id=user_id).delete()
-    # Lokacije se brišu kaskadno preko veze Location.autor.
+    # Lokacije i ulovi se brišu kaskadno, preko veza Location.autor i Catch.korisnik.
     db.session.delete(korisnik)
     db.session.commit()
+    invalidate_location_caches()
+    obrisi_slike(slike, current_app.config["UPLOAD_FOLDER"])
     return "", 204
 
 
