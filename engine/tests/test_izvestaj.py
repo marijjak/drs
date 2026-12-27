@@ -1,10 +1,7 @@
 import os
-import threading
 import time
 
 import pytest
-import redis
-from fakeredis import TcpFakeServer
 
 from services import izvestaj
 from services.izvestaj import GOTOV, GRESKA, U_OBRADI, pokreni_izvestaj, putanja_izvestaja
@@ -17,19 +14,6 @@ PODACI = {
     "najcesca_vrsta": {"vrsta": "smuđ", "broj": 3},
     "ukupno_ulova": 7,
 }
-
-
-@pytest.fixture
-def pravi_redis(app):
-    """Redis na pravom portu, jer mu zaseban proces pristupa preko mreže."""
-    server = TcpFakeServer(("127.0.0.1", 0), server_type="redis")
-    nit = threading.Thread(target=server.serve_forever, daemon=True)
-    nit.start()
-    app.config["REDIS_URL"] = f"redis://127.0.0.1:{server.server_address[1]}/0"
-    app.extensions["redis"] = redis.from_url(app.config["REDIS_URL"], decode_responses=True)
-    yield app.extensions["redis"]
-    server.shutdown()
-    server.server_close()
 
 
 @pytest.fixture

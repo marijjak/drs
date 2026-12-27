@@ -7,7 +7,7 @@ Distribuirani računarski sistemi 2026/2027.
 - `client/`: React + Vite, u Docker-u ga služi nginx
 - `engine/`: Flask (Python 3.9) REST API i WebSocket
 - MySQL: trajni podaci, preko SQLAlchemy ORM-a
-- Redis: blokada prijave i crna lista tokena
+- Redis: blokada prijave, crna lista tokena i keš prognoze
 
 ## Pokretanje
 
@@ -152,6 +152,47 @@ Sve rute traže prijavu. `GET /api/locations` i `GET /api/locations/<id>` vraća
 
 Slika je opciona. Kad se šalje, zahtev je `multipart/form-data` sa poljima `podaci` (JSON kao gore) i `slika`. Vrsta ribe se čuva malim slovima. `GET /api/locations/<id>` vraća i `ulovi` i `rekordni_ulov` (najteža riba, ili `null`).
 
+## Prognoza za ribolov
+
+`GET /api/locations/<id>/forecast` vraća prognozu za 5 dana sa ocenom svakog dana. Dostupna je i bez prijave.
+
+| Odgovor | Kada |
+|---|---|
+| `200` | prognoza je spremna; kad je `zastarelo` `true`, podaci su iz rezerve i u `napomena` piše da možda nisu aktuelni |
+| `202` | proces priprema prognozu, klijent pita ponovo za 2 sekunde |
+| `503` | Open-Meteo ne radi, a nema ni rezerve |
+
+Svaki dan ima `datum`, `temp_min`, `temp_max`, `vetar_kmh`, `vetar_pravac` (stepeni), `pritisak_hpa`, `promena_pritiska`, `padavine_mm`, `kod_vremena`, `ocena`, `kategorija` i `preporuka`.
+
+### Formula
+
+Ocena je zbir poena za pet parametara, od 0 do 100:
+
+| Parametar | Najviše poena | Svi poeni | Nula poena |
+|---|---|---|---|
+| promena pritiska od prethodnog dana | 25 | do 2 hPa | od 10 hPa |
+| najjači vetar u danu | 25 | do 15 km/h | od 40 km/h |
+| srednja temperatura, `(min + max) / 2` | 25 | 12 do 24 °C | do 0 °C ili od 35 °C |
+| pritisak | 15 | 1010 do 1020 hPa | do 995 hPa ili od 1035 hPa |
+| padavine | 10 | do 1 mm | od 15 mm |
+
+Između granica poeni ravnomerno opadaju. Na primer, vetar od 27,5 km/h je tačno na pola između 15 i 40, pa nosi 12,5 od 25 poena. Smer promene pritiska nije važan, gleda se samo koliko se promenio.
+
+Kategorije: 0–39 `nepovoljni`, 40–69 `umereni`, 70–100 `povoljni`. Kad je vetar 40 km/h ili jači, ili se očekuje grmljavina (`kod_vremena` od 95), ocena je najviše 39, jer tada nije bezbedno na vodi.
+
+Zašto ove težine:
+
+- Promena pritiska, vetar i temperatura nose najviše, jer najviše utiču na aktivnost ribe i na samo pecanje.
+- Promena pritiska nosi više od samog pritiska, jer ribi više smeta nagla promena nego stalno visok ili nizak pritisak.
+- Padavine nose najmanje, jer slaba kiša ne sprečava pecanje.
+- Pravac vetra se prikazuje, ali ne ulazi u ocenu, jer njegov uticaj zavisi od položaja obale.
+
+Granice i težine su naša procena, a ne rezultat naučnog istraživanja. Sve su na jednom mestu, u `FORMULA` u `services/scoring.py`.
+
+### Kad Open-Meteo ne radi
+
+Poziv čeka odgovor najviše 5 sekundi. Posle 3 greške zaredom prekidač (circuit breaker) pauzira sve pozive na 60 sekundi. Posle pauze se pokušava ponovo: uspeh briše brojač grešaka, a nova greška odmah vraća pauzu.
+
 ## Administracija
 
 | Ruta | Opis |
@@ -171,9 +212,19 @@ Kad admin odobri ili odbije zahtev za ulogu autora, korisnik dobija mejl.
 | `login_block:{email}` | blokada posle 3 neuspešna pokušaja | 15 min |
 | `blacklist:{jti}` | odjavljen token | do isteka tokena |
 | `report:{id}` | status PDF izveštaja | 5 min u obradi, zatim 1 h |
+| `weather:{id}` | sveža prognoza za lokaciju | 30 min |
+| `weather_last:{id}` | rezerva kad Open-Meteo ne radi | 24 h |
+| `weather_obrada:{id}` | proces već priprema prognozu | 30 s, briše se na kraju obrade |
+| `weather_greska:{id}` | poslednji pokušaj nije uspeo | 10 s |
+| `cb:weather:fails` | broj grešaka zaredom | 10 min od poslednje greške |
+| `cb:weather:open` | pozivi su pauzirani | 60 s |
+
+Prognoza se osvežava kad istekne TTL. Uz nju se čuvaju i koordinate, pa stara prognoza ne važi kad autor promeni koordinate lokacije.
 
 ## Procesi
 
 `services/email.py`: `send_email(to, subject, body)` šalje mejl u zasebnom procesu, pa HTTP zahtev ne čeka. Kad je `SMTP_HOST` prazan, mejl se samo ispisuje u log engine-a.
 
 `services/izvestaj.py`: `pokreni_izvestaj(podaci)` pravi PDF u zasebnom procesu i odmah vraća id izveštaja. Kad proces završi, sam upisuje status u Redis, a klijent ga proverava na 2 sekunde.
+
+`services/scoring.py`: `pokreni_ocenjivanje(lokacija_id, koordinate)` u zasebnom procesu (`Process`) preuzima prognozu, a zatim `Pool.map` ocenjuje svaki dan u posebnom procesu. Rezultat se upisuje u Redis. Za istu lokaciju istovremeno radi samo jedan takav proces.

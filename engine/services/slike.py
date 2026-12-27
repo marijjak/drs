@@ -1,7 +1,8 @@
-# Provera i čuvanje profilne slike (samo jpg/png, ograničena veličina).
+# Provera, čuvanje i brisanje slika (samo jpg/png, ograničena veličina).
 
 import os
 import uuid
+from contextlib import suppress
 
 MAX_VELICINA_SLIKE = 2 * 1024 * 1024  # 2 MB
 
@@ -36,3 +37,12 @@ def sacuvaj_sliku(sadrzaj, ekstenzija, folder):
     with open(os.path.join(folder, ime), "wb") as f:
         f.write(sadrzaj)
     return ime
+
+
+def obrisi_slike(imena, folder):
+    """Briše slike iz foldera. Poziva se tek kad je promena sačuvana u bazi."""
+    for ime in imena:
+        if ime:
+            # Podaci su već promenjeni, pa zahtev ne sme da padne zbog fajla koji ne može da se obriše.
+            with suppress(OSError):
+                os.remove(os.path.join(folder, ime))

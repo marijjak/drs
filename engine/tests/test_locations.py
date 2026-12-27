@@ -1,4 +1,5 @@
 import json
+import os
 from io import BytesIO
 
 import pytest
@@ -75,6 +76,33 @@ def test_izmena_i_brisanje(client, lokacija):
     assert client.get("/uploads/" + odgovor.json["slika"]).data == slika
     assert client.delete(url).status_code == 204
     assert client.delete(url).status_code == 404
+
+
+def test_stare_slike_se_brisu(client, app, lokacija):
+    _, url = lokacija
+    folder = app.config["UPLOAD_FOLDER"]
+    prva = client.get(url).json["slika"]
+
+    def nova():
+        return {"slika": (BytesIO(b"\x89PNG\r\n\x1a\nabc"), "x.png")}
+
+    client.put(url, json=PODACI)
+    client.post(url + "/image", data={"slika": (BytesIO(b"x"), "x.png")})
+    assert os.listdir(folder) == [prva]
+
+    druga = client.put(url, data={"podaci": json.dumps(PODACI), **nova()}).json["slika"]
+    assert druga != prva
+    assert os.listdir(folder) == [druga]
+
+    treca = client.post(url + "/image", data=nova()).json["slika"]
+    assert os.listdir(folder) == [treca]
+
+    ulov = dict(vrsta="som", tezina_kg=5, duzina_cm=80, datum="2026-06-14")
+    odgovor = client.post(url + "/catches", data={"podaci": json.dumps(ulov), **nova()})
+    assert odgovor.status_code == 201
+    assert len(os.listdir(folder)) == 2
+    assert client.delete(url).status_code == 204
+    assert os.listdir(folder) == []
 
 
 def test_brisanje_autora(client, lokacija, prijava, napravi_korisnika):

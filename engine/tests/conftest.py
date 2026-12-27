@@ -1,10 +1,13 @@
 import os
+import threading
 from datetime import date
 
 os.environ.setdefault("SECRET_KEY", "samo-za-testove-dovoljno-dugacak-kljuc")
 
 import fakeredis
 import pytest
+import redis
+from fakeredis import TcpFakeServer
 
 import auth_veza
 from app import create_app
@@ -32,6 +35,21 @@ def app(tmp_path):
         yield app
         db.session.remove()
         db.drop_all()
+
+
+@pytest.fixture
+def pravi_redis(app):
+    """Redis na pravom portu, jer mu zaseban proces pristupa preko mreže."""
+    server = TcpFakeServer(("127.0.0.1", 0), server_type="redis")
+    # Veze ostaju otvorene i posle testa, pa bi server_close() inače čekao zauvek.
+    server.daemon_threads = True
+    nit = threading.Thread(target=server.serve_forever, daemon=True)
+    nit.start()
+    app.config["REDIS_URL"] = f"redis://127.0.0.1:{server.server_address[1]}/0"
+    app.extensions["redis"] = redis.from_url(app.config["REDIS_URL"], decode_responses=True)
+    yield app.extensions["redis"]
+    server.shutdown()
+    server.server_close()
 
 
 @pytest.fixture

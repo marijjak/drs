@@ -44,6 +44,8 @@ class Config:
     SMTP_TLS = os.environ.get("SMTP_TLS", "1") == "1"
     MAIL_FROM = os.environ.get("MAIL_FROM", "ribolov@primer.rs")
 
+    WEATHER_API_URL = "https://api.open-meteo.com/v1/forecast"
+
     UPLOAD_FOLDER = os.environ.get(
         "UPLOAD_FOLDER", os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
     )
