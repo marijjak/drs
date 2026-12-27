@@ -37,7 +37,7 @@ it("odobrava zahtev", async () => {
 
   expect(odluciOZahtevu).toHaveBeenCalledWith(1, "odobren", undefined);
   expect(await screen.findByText("Zahtev je odobren.")).toBeInTheDocument();
-  expect(screen.getByText("Mika Mikić: odobren")).toBeInTheDocument();
+  expect(screen.getByText("Mika Mikić").closest("li")).toHaveTextContent("Odobren");
 });
 
 it("odbijanje traži razlog", async () => {
@@ -54,7 +54,9 @@ it("odbijanje traži razlog", async () => {
   await osoba.click(within(prozor).getByRole("button", { name: "Odbij zahtev" }));
 
   expect(odluciOZahtevu).toHaveBeenCalledWith(1, "odbijen", "Nepotpun profil.");
-  expect(await screen.findByText("Mika Mikić: odbijen (razlog: Nepotpun profil.)")).toBeInTheDocument();
+  const obradjen = (await screen.findByText("Razlog: Nepotpun profil.")).closest("li");
+  expect(obradjen).toHaveTextContent("Mika Mikić");
+  expect(obradjen).toHaveTextContent("Odbijen");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
@@ -77,7 +79,7 @@ it("nov zahtev stiže uživo i ne duplira se", async () => {
   act(() => javiNovZahtev(nov));
 
   expect(screen.getByRole("heading", { name: "Na čekanju (2)" })).toBeInTheDocument();
-  expect(screen.getByText("NOVO").closest("li")).toHaveTextContent("Ana Savić, ");
+  expect(screen.getByText("NOVO").closest("li")).toHaveTextContent("Ana Savić");
 });
 
 it("briše korisnika posle potvrde, a admin nema dugme za brisanje", async () => {
@@ -97,4 +99,25 @@ it("briše korisnika posle potvrde, a admin nema dugme za brisanje", async () =>
   expect(obrisiKorisnika).toHaveBeenCalledWith(2);
   expect(await screen.findByText("Nalog je obrisan.")).toBeInTheDocument();
   expect(screen.queryByText("Pera Perić")).not.toBeInTheDocument();
+});
+
+it("korisnici se traže po imenu ili emailu i po ulozi", async () => {
+  sviKorisnici.mockResolvedValue([
+    { id: 2, ime: "Pera", prezime: "Đurić", email: "pera@primer.rs", uloga: "ribolovac" },
+    { id: 3, ime: "Ana", prezime: "Savić", email: "ana@primer.rs", uloga: "autor" },
+  ]);
+  const osoba = prikazi(<AdminKorisnici />);
+  await screen.findByText("Pera Đurić");
+
+  await osoba.click(screen.getByRole("button", { name: "Autori (1)" }));
+  expect(screen.queryByText("Pera Đurić")).not.toBeInTheDocument();
+  expect(screen.getByText("Ana Savić")).toBeInTheDocument();
+
+  await osoba.click(screen.getByRole("button", { name: "Svi (2)" }));
+  await osoba.type(screen.getByLabelText("Ime ili email"), "djuric");
+  expect(screen.getByText("Pera Đurić")).toBeInTheDocument();
+  expect(screen.queryByText("Ana Savić")).not.toBeInTheDocument();
+
+  await osoba.type(screen.getByLabelText("Ime ili email"), "x");
+  expect(screen.getByText("Nijedan korisnik ne odgovara pretrazi.")).toBeInTheDocument();
 });

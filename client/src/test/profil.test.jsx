@@ -2,9 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
+import { mojeLokacije, omiljeneLokacije } from "../api/lokacije";
 import { izmeniProfil, mojProfil, postaviSliku, zatraziUloguAutora } from "../api/profil";
+import { mojiUlovi } from "../api/ulovi";
 import { AuthProvider } from "../context/AuthContext";
 import MojProfil from "../pages/MojProfil";
+import { najcescaVrsta, najveciUlov } from "../utils/ulovi";
 
 vi.mock("../api/profil", () => ({
   mojProfil: vi.fn(),
@@ -13,6 +16,15 @@ vi.mock("../api/profil", () => ({
   zatraziUloguAutora: vi.fn(),
   urlSlike: (slika) => `/uploads/${slika}`,
 }));
+
+vi.mock("../api/ulovi", () => ({ mojiUlovi: vi.fn() }));
+vi.mock("../api/lokacije", async (original) => ({ ...(await original()), mojeLokacije: vi.fn(), omiljeneLokacije: vi.fn() }));
+
+const ulov = (id, vrsta, tezina_kg) => ({
+  id, vrsta, tezina_kg, duzina_cm: 50, datum: "2026-10-04", slika: null, location_id: 3, lokacija: "Tisa kod Titela",
+});
+const ULOVI = [ulov(4, "smuđ", 3.4), ulov(3, "šaran", 7.35), ulov(2, "Šaran", 4), ulov(1, "štuka", 5)];
+const TISA = { id: 3, naziv: "Tisa kod Titela", tip_vode: "reka", latitude: 45.205, longitude: 20.313, slika: null };
 
 const PROFIL = {
   id: 7, ime: "Jelena", prezime: "Nikolić", email: "jelena@primer.rs", datum_rodjenja: "1990-04-02",
@@ -29,6 +41,9 @@ beforeEach(() => {
   vi.mocked(izmeniProfil).mockReset();
   vi.mocked(postaviSliku).mockReset();
   vi.mocked(zatraziUloguAutora).mockReset();
+  vi.mocked(mojiUlovi).mockReset().mockResolvedValue([]);
+  vi.mocked(omiljeneLokacije).mockReset().mockResolvedValue([]);
+  vi.mocked(mojeLokacije).mockReset().mockResolvedValue([]);
 });
 
 it("zaglavlje prikazuje ime, ulogu i izmenu, a podaci su u dve grupe", async () => {
@@ -96,7 +111,7 @@ it("fotografija se šalje odmah, poruka stoji uz avatar, a isti fajl može ponov
   await osoba.upload(ulaz, fajl);
   const zaglavlje = screen.getByRole("button", { name: "Promeni fotografiju" }).closest("header");
   expect(await within(zaglavlje).findByText("Fotografija je promenjena.")).toBeInTheDocument();
-  expect(zaglavlje.querySelector("img")).toHaveAttribute("src", "/uploads/nova.png");
+  expect(zaglavlje.querySelector("img.avatar")).toHaveAttribute("src", "/uploads/nova.png");
   expect(ulaz.value).toBe("");
 
   await osoba.upload(ulaz, fajl);
@@ -130,4 +145,54 @@ it("autor ne vidi zahtev za ulogu", async () => {
   prikazi();
   expect(await screen.findByText("Autor")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Zatraži ulogu autora" })).not.toBeInTheDocument();
+});
+
+const broj = (naziv) => screen.getByText(naziv, { selector: "dt" }).nextSibling;
+
+it("prikazuje brojeve, tri poslednja ulova i omiljena mesta", async () => {
+  mojiUlovi.mockResolvedValue(ULOVI);
+  omiljeneLokacije.mockResolvedValue([TISA]);
+  prikazi();
+  const ulovi = (await screen.findByRole("heading", { name: "Poslednji ulovi" })).closest("section");
+
+  expect(broj("Zabeleženi ulovi")).toHaveTextContent("4najčešće šaran");
+  expect(broj("Najveći ulov")).toHaveTextContent("7,35 kgšaran");
+  expect(broj("Omiljena mesta")).toHaveTextContent("1");
+  expect(within(ulovi).getAllByRole("listitem")).toHaveLength(3);
+  expect(within(ulovi).getAllByRole("link", { name: "Tisa kod Titela" })[0]).toHaveAttribute("href", "/lokacije/3");
+  const omiljena = screen.getByRole("heading", { name: "Omiljena mesta" }).closest("section");
+  expect(within(omiljena).getByRole("link", { name: "Tisa kod Titela" })).toHaveAttribute("href", "/lokacije/3");
+  expect(mojeLokacije).not.toHaveBeenCalled();
+});
+
+it("autor vidi broj objavljenih lokacija, a prazan dnevnik vodi na kartu", async () => {
+  mojProfil.mockResolvedValue({ ...PROFIL, uloga: "autor" });
+  mojeLokacije.mockResolvedValue([TISA, { ...TISA, id: 4 }]);
+  prikazi();
+  await screen.findByText("Objavljene lokacije");
+  expect(broj("Objavljene lokacije")).toHaveTextContent("2");
+  expect(broj("Najveći ulov")).toHaveTextContent("–");
+  expect(screen.getByRole("link", { name: "Izaberite lokaciju" })).toHaveAttribute("href", "/");
+});
+
+it("greška pri učitavanju ulova ne sakriva podatke profila", async () => {
+  mojiUlovi.mockRejectedValue({ greska: "Server trenutno nije dostupan." });
+  prikazi();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Server trenutno nije dostupan.");
+  expect(screen.getByRole("heading", { name: "Lični podaci" })).toBeInTheDocument();
+});
+
+it("administrator nema ulove, pa se oni i ne traže", async () => {
+  mojProfil.mockResolvedValue({ ...PROFIL, uloga: "admin" });
+  prikazi();
+  expect(await screen.findByRole("link", { name: "Zahtevi" })).toBeInTheDocument();
+  expect(mojiUlovi).not.toHaveBeenCalled();
+});
+
+it("najveći ulov i najčešća vrsta rade i bez ulova", () => {
+  expect(najveciUlov(ULOVI).id).toBe(3);
+  expect(najveciUlov([])).toBeNull();
+  expect(najcescaVrsta(ULOVI)).toBe("šaran");
+  expect(najcescaVrsta([ULOVI[3], ULOVI[0]])).toBe("štuka");
+  expect(najcescaVrsta([])).toBeNull();
 });

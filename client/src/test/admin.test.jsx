@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
@@ -32,6 +32,10 @@ beforeEach(() => {
   vi.useFakeTimers();
   odgovori = {
     "GET /api/admin/stats": { korisnici: 5, autori: 2, ribolovci: 3, lokacije: 6 },
+    "GET /api/admin/role-requests": [
+      { id: 1, ime: "Mika Mikić", email: "mika@primer.rs", status: "na_cekanju", datum_zahteva: "2026-12-15T18:30:00+00:00" },
+      { id: 2, ime: "Ana Savić", email: "ana@primer.rs", status: "odobren", datum_zahteva: "2026-12-14T18:30:00+00:00" },
+    ],
     "POST /api/admin/reports": { report_id: "abc", status: "u_obradi" },
     [`GET ${IZVESTAJ}`]: { report_id: "abc", status: "u_obradi" },
     [`GET ${IZVESTAJ}/pdf`]: new Blob(["%PDF"]),
@@ -53,6 +57,14 @@ it("prikazuje broj korisnika i lokacija", async () => {
   for (const [naziv, broj] of [["Ukupno korisnika", "5"], ["Autori", "2"], ["Ribolovci", "3"], ["Lokacije", "6"]]) {
     expect(screen.getByText(naziv, { selector: "dt" }).nextSibling).toHaveTextContent(broj);
   }
+});
+
+it("na pregledu su samo zahtevi koji čekaju odluku", async () => {
+  await prikazi();
+  const zahtevi = screen.getByRole("heading", { name: "Zahtevi na čekanju" }).closest("section");
+  expect(within(zahtevi).getAllByRole("listitem")).toHaveLength(1);
+  expect(zahtevi).toHaveTextContent("Mika Mikić");
+  expect(within(zahtevi).getByRole("link", { name: "Svi zahtevi" })).toHaveAttribute("href", "/admin/zahtevi");
 });
 
 it("ne prikazuje pregled korisniku koji nije admin", async () => {

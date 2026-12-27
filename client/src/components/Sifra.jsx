@@ -1,9 +1,5 @@
+/** Oznaka polja na karti, na primer D3: kolona D i red 3. */
 export default function Sifra({ polje }) {
-  if (!polje) return <span className="sifra prazna" />;
-  return (
-    <span className="sifra">
-      <span className="samo-citac">Polje </span>
-      <span>{polje[0]}</span><span>{polje[1]}</span>
-    </span>
-  );
+  if (!polje) return null;
+  return <span className="sifra"><span className="samo-citac">Polje </span>{polje}</span>;
 }

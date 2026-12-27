@@ -49,7 +49,7 @@ export default function AdminZahtevi() {
   }
 
   return (
-    <section className="kartica siroka">
+    <div className="admin">
       <title>Zahtevi za ulogu autora | Ribolovne lokacije</title>
       <h1>Zahtevi za ulogu autora</h1>
       {poruka && <p className="uspeh" role="status">{poruka}</p>}
@@ -62,6 +62,6 @@ export default function AdminZahtevi() {
       {zaOdbijanje && (
         <OdbijanjeZahteva ime={zaOdbijanje.ime} odbij={odbij} naOtkazi={() => setZaOdbijanje(null)} />
       )}
-    </section>
+    </div>
   );
 }

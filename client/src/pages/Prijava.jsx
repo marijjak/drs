@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import Polje from "../components/Polje";
+import StranaNaloga from "../components/StranaNaloga";
 import { useAuth } from "../context/AuthContext";
+import jezero from "../slike/jezero.jpg";
 import { trajanje } from "../utils/validacija";
 
 export default function Prijava() {
@@ -55,8 +57,9 @@ export default function Prijava() {
   }
 
   return (
-    <section className="kartica uska">
-      <h1>Prijava</h1>
+    <StranaNaloga slika={jezero} naslov="Prijava" poruka="Dobro došli nazad"
+      opis="Vaše omiljene lokacije i dnevnik ulova su tamo gde ste ih ostavili.">
+      <title>Prijava | Ribolovne lokacije</title>
       {state?.poruka && !poruka && !blokiran && <p className="uspeh" role="status">{state.poruka}</p>}
       {poruka && !blokiran && <p className="greska" role="alert">{poruka}</p>}
       {blokiran && (
@@ -72,6 +75,6 @@ export default function Prijava() {
         <button type="submit" disabled={salje || blokiran}>{salje ? "Prijavljivanje…" : "Prijavi se"}</button>
       </form>
       <p>Nemate nalog? <Link to="/registracija">Registrujte se</Link></p>
-    </section>
+    </StranaNaloga>
   );
 }

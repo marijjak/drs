@@ -19,4 +19,6 @@ export const ukloniOmiljenu = (id) => posaljiZahtev("DELETE", `/api/locations/${
 
 export const omiljeneLokacije = async () => (await posaljiZahtev("GET", "/api/users/me/favorites")).lokacije;
 
+export const mojeLokacije = async () => (await posaljiZahtev("GET", "/api/locations/mine")).lokacije;
+
 export const urlSlikeLokacije = (slika) => (slika ? `${API_URL}/uploads/${slika}` : null);
