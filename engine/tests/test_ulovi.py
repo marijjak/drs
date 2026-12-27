@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import date, timedelta
 from io import BytesIO
 from types import SimpleNamespace
@@ -153,6 +154,28 @@ def test_izmena_svog_ulova(client, lokacija, ribolovac):
 
     nova = client.put(url, data=sa_slikom(b"\xff\xd8\xffabc", "nova.jpg")).json["slika"]
     assert nova.endswith(".jpg")
+
+
+def test_nova_slika_brise_staru_a_brisanje_ulova_i_njegovu(client, app, lokacija, ribolovac):
+    ulov = client.post(lokacija + "/catches", data=sa_slikom()).json
+    url = f"/api/catches/{ulov['id']}"
+
+    client.put(url, json=PODACI)
+    client.put(url, data=sa_slikom(b"x"))
+    assert os.listdir(app.config["UPLOAD_FOLDER"]) == [ulov["slika"]]
+
+    nova = client.put(url, data=sa_slikom()).json["slika"]
+    assert nova != ulov["slika"]
+    assert os.listdir(app.config["UPLOAD_FOLDER"]) == [nova]
+
+    assert client.delete(url).status_code == 204
+    assert os.listdir(app.config["UPLOAD_FOLDER"]) == []
+
+
+def test_brisanje_radi_i_kad_slike_vise_nema(client, app, lokacija, ribolovac):
+    ulov = client.post(lokacija + "/catches", data=sa_slikom()).json
+    os.remove(os.path.join(app.config["UPLOAD_FOLDER"], ulov["slika"]))
+    assert client.delete(f"/api/catches/{ulov['id']}").status_code == 204
 
 
 def test_neispravna_izmena_ne_menja_ulov(client, dodaj, ribolovac):

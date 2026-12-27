@@ -1,6 +1,5 @@
 # Dnevnik ulova (Gordana).
 
-import json
 from functools import wraps
 
 from flask import Blueprint, current_app, request
@@ -12,7 +11,8 @@ from extensions import db
 from models.catch import Catch
 from models.location import Location
 from schemas.catch import CatchSchema
-from services.slike import MAX_VELICINA_SLIKE, proveri_sliku, sacuvaj_sliku
+from services.forma import procitaj_podatke, ucitaj_sliku
+from services.slike import obrisi_slike
 from services.zahtevi_uloga import ULOGA_AUTOR, ULOGA_RIBOLOVAC
 
 catches_bp = Blueprint("catches", __name__, url_prefix="/api")
@@ -40,37 +40,12 @@ def moj_ulov(f):
     return proveri
 
 
-def podaci_ulova():
-    """Podaci stižu kao JSON, a kad ima i slike, kao forma sa JSON-om u polju "podaci"."""
-    if request.mimetype == "multipart/form-data":
-        try:
-            podaci = json.loads(request.form.get("podaci", ""))
-        except ValueError as e:
-            raise ValidationError({"_schema": ["Neispravni podaci o ulovu."]}) from e
-    else:
-        podaci = request.get_json(silent=True)
-    return sema.load({} if podaci is None else podaci)
-
-
-def ucitaj_sliku():
-    """Čuva poslatu sliku i vraća njeno ime, ili None ako slika nije poslata."""
-    fajl = request.files.get("slika")
-    if not fajl:
-        return None
-    sadrzaj = fajl.read(MAX_VELICINA_SLIKE + 1)
-    try:
-        tip = proveri_sliku(fajl.filename, sadrzaj)
-    except ValueError as e:
-        raise ValidationError({"slika": [str(e)]}) from e
-    return sacuvaj_sliku(sadrzaj, tip, current_app.config["UPLOAD_FOLDER"])
-
-
 @catches_bp.post("/locations/<int:id>/catches")
 @auth_veza.role_required(ULOGA_RIBOLOVAC, ULOGA_AUTOR)
 def dodaj(id):
     if db.session.get(Location, id) is None:
         return {"greska": "Lokacija ne postoji."}, 404
-    ulov = Catch(user_id=auth_veza.trenutni_korisnik().id, location_id=id, **podaci_ulova())
+    ulov = Catch(user_id=auth_veza.trenutni_korisnik().id, location_id=id, **sema.load(procitaj_podatke()))
     ulov.slika = ucitaj_sliku()
     db.session.add(ulov)
     db.session.commit()
@@ -80,20 +55,25 @@ def dodaj(id):
 @catches_bp.put("/catches/<int:id>")
 @moj_ulov
 def izmeni(ulov):
-    podaci = podaci_ulova()
+    podaci = sema.load(procitaj_podatke())
+    stara = ulov.slika
     # Ako nova slika nije poslata, ostaje stara.
-    ulov.slika = ucitaj_sliku() or ulov.slika
+    ulov.slika = ucitaj_sliku() or stara
     for ime, vrednost in podaci.items():
         setattr(ulov, ime, vrednost)
     db.session.commit()
+    if ulov.slika != stara:
+        obrisi_slike([stara], current_app.config["UPLOAD_FOLDER"])
     return ulov.to_dict()
 
 
 @catches_bp.delete("/catches/<int:id>")
 @moj_ulov
 def obrisi(ulov):
+    slika = ulov.slika
     db.session.delete(ulov)
     db.session.commit()
+    obrisi_slike([slika], current_app.config["UPLOAD_FOLDER"])
     return "", 204
 
 

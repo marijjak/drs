@@ -1,4 +1,3 @@
-import json
 from functools import wraps
 
 from flask import Blueprint, current_app, request
@@ -14,11 +13,13 @@ from models.rating import Rating
 from schemas.location import LocationSchema
 from services.cache import invalidate_location_caches
 from services.catches import rekordni_ulov
+from services.forma import procitaj_podatke, ucitaj_sliku
 from services.ratings import prosecna_ocena
-from services.slike import MAX_VELICINA_SLIKE, proveri_sliku, sacuvaj_sliku
+from services.slike import obrisi_slike
 
 locations_bp = Blueprint("locations", __name__, url_prefix="/api/locations")
 sema = LocationSchema()
+BEZ_SLIKE = "Izaberite sliku lokacije."
 
 
 def vlasnik(f):
@@ -40,9 +41,10 @@ def neispravno(e):
     return {"greska": "Proverite označena polja.", "greske": e.messages}, 400
 
 
-def sacuvaj():
+def sacuvaj(stare_slike=()):
     db.session.commit()
     invalidate_location_caches()
+    obrisi_slike(stare_slike, current_app.config["UPLOAD_FOLDER"])
 
 
 def sa_autorom(lokacija):
@@ -93,35 +95,12 @@ def moje():
     return {"lokacije": [l.to_dict() for l in upit.order_by(Location.id.desc())]}
 
 
-def ucitaj_sliku():
-    fajl = request.files.get("slika")
-    if not fajl:
-        raise ValidationError({"slika": ["Izaberite sliku lokacije."]})
-    sadrzaj = fajl.read(MAX_VELICINA_SLIKE + 1)
-    try:
-        tip = proveri_sliku(fajl.filename, sadrzaj)
-    except ValueError as e:
-        raise ValidationError({"slika": [str(e)]}) from e
-    return sacuvaj_sliku(sadrzaj, tip, current_app.config["UPLOAD_FOLDER"])
-
-
-def podaci_lokacije():
-    if request.mimetype == "multipart/form-data":
-        try:
-            podaci = json.loads(request.form.get("podaci", ""))
-        except ValueError as e:
-            raise ValidationError({"_schema": ["Neispravni podaci lokacije."]}) from e
-    else:
-        podaci = request.get_json(silent=True)
-    return sema.load(podaci)
-
-
 @locations_bp.post("")
 @auth_veza.role_required("autor")
 def dodaj():
-    podaci = podaci_lokacije()
+    podaci = sema.load(procitaj_podatke())
     lokacija = Location(autor_id=auth_veza.trenutni_korisnik().id, **podaci)
-    lokacija.slika = ucitaj_sliku()
+    lokacija.slika = ucitaj_sliku(BEZ_SLIKE)
     db.session.add(lokacija)
     sacuvaj()
     return lokacija.to_dict(), 201
@@ -130,26 +109,31 @@ def dodaj():
 @locations_bp.put("/<int:id>")
 @vlasnik
 def izmeni(lokacija):
-    podaci = podaci_lokacije()
+    podaci = sema.load(procitaj_podatke())
+    stare_slike = []
     if "slika" in request.files or not lokacija.slika:
-        lokacija.slika = ucitaj_sliku()
+        stare_slike = [lokacija.slika]
+        lokacija.slika = ucitaj_sliku(BEZ_SLIKE)
     for ime, vrednost in podaci.items():
         setattr(lokacija, ime, vrednost)
-    sacuvaj()
+    sacuvaj(stare_slike)
     return lokacija.to_dict()
 
 
 @locations_bp.delete("/<int:id>")
 @vlasnik
 def obrisi(lokacija):
+    # Sa lokacijom se brišu i njeni ulovi, pa i njihove slike.
+    slike = [lokacija.slika] + [u.slika for u in lokacija.ulovi]
     db.session.delete(lokacija)
-    sacuvaj()
+    sacuvaj(slike)
     return "", 204
 
 
 @locations_bp.post("/<int:id>/image")
 @vlasnik
 def slika(lokacija):
-    lokacija.slika = ucitaj_sliku()
-    sacuvaj()
+    stara = lokacija.slika
+    lokacija.slika = ucitaj_sliku(BEZ_SLIKE)
+    sacuvaj([stara])
     return lokacija.to_dict()
