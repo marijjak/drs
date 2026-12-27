@@ -7,26 +7,15 @@ from sqlalchemy.exc import IntegrityError
 import auth_veza
 from extensions import db
 from models.role_request import RoleRequest
-from models.user import User
 from schemas.profil import ProfilSchema
 from services.forma import ucitaj_sliku
+from services.korisnici import korisnik_u_dict
 from services.slike import obrisi_slike
 from services.vreme import utc_iso
 from services.zahtevi_uloga import NA_CEKANJU, poruka_za_admine, proveri_moze_da_posalje
 from sockets.admin_ws import notify_admins
 
 users_bp = Blueprint("users", __name__, url_prefix="/api/users")
-
-POLJA_PROFILA = ["ime", "prezime", "email", "datum_rodjenja", "pol", "drzava", "ulica", "broj"]
-
-
-def korisnik_u_dict(korisnik):
-    """Javni podaci o korisniku (bez lozinke)."""
-    podaci = {"id": korisnik.id, "uloga": korisnik.uloga, "slika": korisnik.slika}
-    for polje in POLJA_PROFILA:
-        vrednost = getattr(korisnik, polje)
-        podaci[polje] = vrednost.isoformat() if polje == "datum_rodjenja" and vrednost else vrednost
-    return podaci
 
 
 @users_bp.get("/me")
@@ -44,13 +33,14 @@ def izmeni_profil():
     except ValidationError as e:
         return jsonify({"greske": e.messages}), 400
 
-    zauzet = User.query.filter(User.email == podaci["email"], User.id != korisnik.id).first()
-    if zauzet:
-        return jsonify({"greske": {"email": ["Ovaj email već koristi drugi korisnik."]}}), 409
-
     for polje, vrednost in podaci.items():
         setattr(korisnik, polje, vrednost)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Email je jedino jedinstveno polje profila.
+        db.session.rollback()
+        return jsonify({"greske": {"email": ["Ovaj email već koristi drugi korisnik."]}}), 409
     return jsonify(korisnik_u_dict(korisnik))
 
 

@@ -21,6 +21,12 @@ def je_admin_token(token):
     return korisnik is not None and korisnik.uloga == ULOGA_ADMIN
 
 
+def _ukloni(ws):
+    with admin_sockets_lock:
+        if ws in admin_sockets:
+            admin_sockets.remove(ws)
+
+
 @sock.route("/ws/admin")
 def admin_ws(ws):
     # Klijent šalje JWT kao ?token=..., jer browser ne može da doda zaglavlje WebSocket-u.
@@ -36,9 +42,7 @@ def admin_ws(ws):
             ws.receive()
     finally:
         # Klijent se odjavio ili je pukla veza: skidamo socket sa liste.
-        with admin_sockets_lock:
-            if ws in admin_sockets:
-                admin_sockets.remove(ws)
+        _ukloni(ws)
 
 
 def notify_admins(data):
@@ -51,6 +55,4 @@ def notify_admins(data):
             ws.send(message)
         except Exception:
             # Socket je u međuvremenu zatvoren: izbacujemo ga.
-            with admin_sockets_lock:
-                if ws in admin_sockets:
-                    admin_sockets.remove(ws)
+            _ukloni(ws)

@@ -1,30 +1,19 @@
 # Administratorske rute: statistika, korisnici i zahtevi za ulogu autora.
 
-from datetime import datetime
-
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
 from marshmallow import ValidationError
 
 import auth_veza
 from extensions import db
 from models.role_request import RoleRequest
 from models.user import User
-from routes.users import korisnik_u_dict
 from schemas.zahtevi import OdlukaSchema
-from services.cache import invalidate_location_caches
 from services.email import send_email
-from services.slike import obrisi_slike
+from services.korisnici import korisnik_u_dict, obrisi_nalog
 from services.statistika import brojevi_platforme
-from services.zahtevi_uloga import ULOGA_ADMIN, mejl_o_odluci, nova_uloga, obradi_odluku
+from services.zahtevi_uloga import ULOGA_ADMIN, mejl_o_odluci, nova_uloga
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
-
-
-def slike_korisnika(korisnik):
-    """Imena svih slika koje ostaju bez vlasnika kad se korisnik obriše."""
-    # Sa lokacijama se brišu i ulovi drugih korisnika na njima.
-    ulovi = korisnik.ulovi + [ulov for lokacija in korisnik.lokacije for ulov in lokacija.ulovi]
-    return [zapis.slika for zapis in (korisnik, *korisnik.lokacije, *ulovi)]
 
 
 @admin_bp.get("/stats")
@@ -47,14 +36,7 @@ def obrisi_korisnika(user_id):
     korisnik = db.session.get(User, user_id)
     if korisnik is None:
         return jsonify({"greska": "Korisnik ne postoji."}), 404
-
-    slike = slike_korisnika(korisnik)
-    RoleRequest.query.filter_by(user_id=user_id).delete()
-    # Lokacije i ulovi se brišu kaskadno, preko veza Location.autor i Catch.korisnik.
-    db.session.delete(korisnik)
-    db.session.commit()
-    invalidate_location_caches()
-    obrisi_slike(slike, current_app.config["UPLOAD_FOLDER"])
+    obrisi_nalog(korisnik)
     return "", 204
 
 
@@ -81,18 +63,14 @@ def odluci_o_zahtevu(zahtev_id):
         return jsonify({"greska": "Zahtev ne postoji."}), 404
     try:
         podaci = OdlukaSchema().load(request.get_json(silent=True) or {})
-        status, razlog = obradi_odluku(zahtev.status, podaci["odluka"], podaci["razlog"])
+        zahtev.odluci(podaci["odluka"], podaci["razlog"])
     except ValidationError as e:
         return jsonify({"greske": e.messages}), 400
     except ValueError as e:
         return jsonify({"greska": str(e)}), 400
 
-    zahtev.status = status
-    zahtev.na_cekanju_za = None
-    zahtev.razlog_odbijanja = razlog
-    zahtev.datum_odluke = datetime.utcnow()
     korisnik = db.session.get(User, zahtev.user_id)
-    korisnik.uloga = nova_uloga(status, korisnik.uloga)
+    korisnik.uloga = nova_uloga(zahtev.status, korisnik.uloga)
     db.session.commit()
-    send_email(korisnik.email, *mejl_o_odluci(korisnik.ime, status, razlog))
+    send_email(korisnik.email, *mejl_o_odluci(korisnik.ime, zahtev.status, zahtev.razlog_odbijanja))
     return jsonify(zahtev.to_dict())

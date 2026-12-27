@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { odluciOZahtevu, slusajNoveZahteve, zahteviZaUlogu } from "../api/admin";
 import OdbijanjeZahteva from "../components/OdbijanjeZahteva";
+import ObradjeniZahtevi from "../components/ObradjeniZahtevi";
+import ZahteviNaCekanju from "../components/ZahteviNaCekanju";
 import { greskeSaServera } from "../utils/validacija";
-
-const vreme = (iso) => new Date(iso).toLocaleString("sr-Latn-RS");
 
 const izPoruke = (poruka) => ({
   id: poruka.zahtev_id, ime: poruka.ime, status: "na_cekanju", datum_zahteva: poruka.vreme, nov: true,
@@ -48,9 +48,6 @@ export default function AdminZahtevi() {
     }
   }
 
-  const naCekanju = zahtevi.filter((z) => z.status === "na_cekanju");
-  const obradjeni = zahtevi.filter((z) => z.status !== "na_cekanju");
-
   return (
     <section className="kartica siroka">
       <title>Zahtevi za ulogu autora | Ribolovne lokacije</title>
@@ -58,26 +55,9 @@ export default function AdminZahtevi() {
       {poruka && <p className="uspeh" role="status">{poruka}</p>}
       {greska && <p className="greska" role="alert">{greska}</p>}
 
-      <h2>Na čekanju ({naCekanju.length})</h2>
-      {naCekanju.length === 0 && <p>Nema novih zahteva.</p>}
-      <ul className="zahtevi">
-        {naCekanju.map((z) => (
-          <li key={z.id}>
-            {z.nov && <span className="novo">NOVO</span>}
-            <span>{z.ime}{z.email && ` (${z.email})`}, {vreme(z.datum_zahteva)}</span>
-            <button type="button" onClick={() => odobri(z)}>Odobri</button>
-            <button type="button" className="sekundarno" onClick={() => setZaOdbijanje(z)}>Odbij</button>
-          </li>
-        ))}
-      </ul>
-
-      <h2>Obrađeni</h2>
-      {obradjeni.length === 0 && <p>Nema obrađenih zahteva.</p>}
-      <ul className="zahtevi">
-        {obradjeni.map((z) => (
-          <li key={z.id}>{z.ime}: {z.status}{z.razlog_odbijanja && ` (razlog: ${z.razlog_odbijanja})`}</li>
-        ))}
-      </ul>
+      <ZahteviNaCekanju zahtevi={zahtevi.filter((z) => z.status === "na_cekanju")}
+        naOdobri={odobri} naOdbij={setZaOdbijanje} />
+      <ObradjeniZahtevi zahtevi={zahtevi.filter((z) => z.status !== "na_cekanju")} />
 
       {zaOdbijanje && (
         <OdbijanjeZahteva ime={zaOdbijanje.ime} odbij={odbij} naOtkazi={() => setZaOdbijanje(null)} />

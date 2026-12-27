@@ -24,10 +24,18 @@ def test_sacuvaj_sliku_pravi_jedinstvena_imena(tmp_path):
     assert (tmp_path / prva).read_bytes() == PNG
 
 
-def test_odluka_schema_odbijanje_trazi_razlog():
+@pytest.mark.parametrize("razlog", [None, "", " ", 5])
+def test_odluka_schema_odbijanje_trazi_razlog(razlog):
     with pytest.raises(ValidationError) as e:
-        OdlukaSchema().load({"odluka": "odbijen", "razlog": " "})
+        OdlukaSchema().load({"odluka": "odbijen", "razlog": razlog})
     assert "razlog" in e.value.messages
+
+
+@pytest.mark.parametrize("odluka", ["da", "", None, "na_cekanju"])
+def test_odluka_schema_nepoznata_odluka(odluka):
+    with pytest.raises(ValidationError) as e:
+        OdlukaSchema().load({"odluka": odluka, "razlog": "razlog"})
+    assert "odluka" in e.value.messages
 
 
 def test_odluka_schema_odobravanje_bez_razloga():

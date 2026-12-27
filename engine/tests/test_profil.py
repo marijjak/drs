@@ -2,8 +2,8 @@ import io
 import os
 
 import pytest
+from marshmallow import ValidationError
 
-from routes.users import POLJA_PROFILA
 from schemas.profil import ProfilSchema
 
 ISPRAVAN_PROFIL = {
@@ -50,6 +50,8 @@ def test_izmena_profila(client, prijava, napravi_korisnika):
     {"datum_rodjenja": "2999-01-01"},
     {"datum_rodjenja": "nije-datum"},
     {"broj": ""},
+    {"drzava": "   "},
+    {"ulica": "x" * 101},
 ])
 def test_izmena_profila_sa_neispravnim_podacima_vraca_400(client, prijava, napravi_korisnika, izmena):
     prijava(napravi_korisnika())
@@ -70,13 +72,16 @@ def test_izmena_profila_bez_obaveznog_polja(client, prijava, napravi_korisnika):
     assert "prezime" in odgovor.json["greske"]
 
 
-def test_email_mora_ostati_jedinstven(client, prijava, napravi_korisnika):
+@pytest.mark.parametrize("email", ["zauzet@primer.rs", "Zauzet@Primer.rs"])
+def test_email_mora_ostati_jedinstven(client, prijava, napravi_korisnika, email):
     napravi_korisnika(email="zauzet@primer.rs")
-    prijava(napravi_korisnika())
+    prijava(napravi_korisnika(ime="Stari"))
 
-    odgovor = client.put("/api/users/me", json={**ISPRAVAN_PROFIL, "email": "zauzet@primer.rs"})
+    odgovor = client.put("/api/users/me", json={**ISPRAVAN_PROFIL, "email": email})
 
     assert odgovor.status_code == 409
+    assert "email" in odgovor.json["greske"]
+    assert client.get("/api/users/me").json["ime"] == "Stari"
 
 
 def test_svoj_email_moze_da_ostane_isti(client, prijava, napravi_korisnika):
@@ -92,7 +97,7 @@ def test_izmena_sa_poljima_iz_get_me(client, prijava, napravi_korisnika):
     # Isto što radi stranica "Moj profil": učita profil, pa pošalje samo polja za izmenu.
     prijava(napravi_korisnika())
     profil = client.get("/api/users/me").json
-    forma = {polje: profil[polje] for polje in POLJA_PROFILA}
+    forma = {polje: profil[polje] for polje in ISPRAVAN_PROFIL}
 
     odgovor = client.put("/api/users/me", json={**forma, "ime": "Marko"})
 
@@ -113,7 +118,7 @@ def test_ceo_profil_iz_get_me_vraca_400(client, prijava, napravi_korisnika):
 
 def test_schema_odbacuje_nepoznata_polja():
     # npr. korisnik ne sme sam sebi da promeni ulogu
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         ProfilSchema().load({**ISPRAVAN_PROFIL, "uloga": "admin"})
 
 

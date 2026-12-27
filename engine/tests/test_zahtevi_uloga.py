@@ -1,12 +1,12 @@
 import pytest
 
+from models.role_request import RoleRequest
 from services.zahtevi_uloga import (
     NA_CEKANJU,
     ODBIJEN,
     ODOBREN,
     mejl_o_odluci,
     nova_uloga,
-    obradi_odluku,
     poruka_za_admine,
     proveri_moze_da_posalje,
 )
@@ -27,37 +27,25 @@ def test_ne_moze_dva_zahteva_na_cekanju():
         proveri_moze_da_posalje("ribolovac", ima_zahtev_na_cekanju=True)
 
 
-def test_odobravanje():
-    assert obradi_odluku(NA_CEKANJU, ODOBREN) == (ODOBREN, None)
-
-
 def test_odobravanje_ne_cuva_razlog():
-    assert obradi_odluku(NA_CEKANJU, ODOBREN, "nebitno") == (ODOBREN, None)
+    zahtev = RoleRequest(status=NA_CEKANJU, na_cekanju_za=7)
+    zahtev.odluci(ODOBREN, "nebitno")
+    assert (zahtev.status, zahtev.razlog_odbijanja, zahtev.na_cekanju_za) == (ODOBREN, None, None)
+    assert zahtev.datum_odluke is not None
 
 
-def test_odbijanje_sa_razlogom():
-    assert obradi_odluku(NA_CEKANJU, ODBIJEN, "  Nema dovoljno podataka. ") == (
-        ODBIJEN,
-        "Nema dovoljno podataka.",
-    )
-
-
-@pytest.mark.parametrize("razlog", [None, "", "   ", 5])
-def test_odbijanje_bez_razloga_se_odbija(razlog):
-    with pytest.raises(ValueError):
-        obradi_odluku(NA_CEKANJU, ODBIJEN, razlog)
-
-
-@pytest.mark.parametrize("odluka", ["da", "", None, "na_cekanju"])
-def test_nepoznata_odluka(odluka):
-    with pytest.raises(ValueError):
-        obradi_odluku(NA_CEKANJU, odluka, "razlog")
+def test_odbijanje_cuva_razlog_bez_razmaka():
+    zahtev = RoleRequest(status=NA_CEKANJU)
+    zahtev.odluci(ODBIJEN, "  Nema dovoljno podataka. ")
+    assert (zahtev.status, zahtev.razlog_odbijanja) == (ODBIJEN, "Nema dovoljno podataka.")
 
 
 @pytest.mark.parametrize("status", [ODOBREN, ODBIJEN])
 def test_obradjen_zahtev_ne_moze_ponovo(status):
+    zahtev = RoleRequest(status=status)
     with pytest.raises(ValueError):
-        obradi_odluku(status, ODOBREN)
+        zahtev.odluci(ODOBREN)
+    assert zahtev.status == status
 
 
 def test_nova_uloga():
