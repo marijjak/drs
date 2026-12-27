@@ -9,6 +9,7 @@ from routes.admin import admin_bp
 from routes.auth import auth_bp
 from routes.catches import catches_bp
 from routes.favorites import favorites_bp
+from routes.forecast import forecast_bp
 from routes.health import health_bp
 from routes.ratings import ratings_bp
 from routes.reports import reports_bp
@@ -52,6 +53,7 @@ def create_app(config_class=Config):
     app.register_blueprint(ratings_bp)
     app.register_blueprint(favorites_bp)
     app.register_blueprint(catches_bp)
+    app.register_blueprint(forecast_bp)
 
     app.register_error_handler(RedisError, redis_nedostupan)
     registruj_komande(app)
