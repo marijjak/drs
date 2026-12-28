@@ -155,9 +155,9 @@ it("prikazuje brojeve, tri poslednja ulova i omiljena mesta", async () => {
   prikazi();
   const ulovi = (await screen.findByRole("heading", { name: "Poslednji ulovi" })).closest("section");
 
-  expect(broj("Zabeleženi ulovi")).toHaveTextContent("4najčešće šaran");
+  await waitFor(() => expect(broj("Zabeleženi ulovi")).toHaveTextContent("4najčešće šaran"));
   expect(broj("Najveći ulov")).toHaveTextContent("7,35 kgšaran");
-  expect(broj("Omiljena mesta")).toHaveTextContent("1");
+  await waitFor(() => expect(broj("Omiljena mesta")).toHaveTextContent("1"));
   expect(within(ulovi).getAllByRole("listitem")).toHaveLength(3);
   expect(within(ulovi).getAllByRole("link", { name: "Tisa kod Titela" })[0]).toHaveAttribute("href", "/lokacije/3");
   const omiljena = screen.getByRole("heading", { name: "Omiljena mesta" }).closest("section");
