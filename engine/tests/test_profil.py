@@ -42,6 +42,18 @@ def test_izmena_profila(client, prijava, napravi_korisnika):
     assert odgovor.json["datum_rodjenja"] == "1990-01-31"
 
 
+def test_izmena_profila_uklanja_razmake_sa_krajeva(client, prijava, napravi_korisnika):
+    prijava(napravi_korisnika())
+    sa_razmacima = {**ISPRAVAN_PROFIL, "ime": "  Ana ", "email": " ana@primer.rs ", "ulica": " Bulevar  kralja Petra "}
+
+    odgovor = client.put("/api/users/me", json=sa_razmacima)
+
+    assert odgovor.status_code == 200
+    assert odgovor.json["ime"] == "Ana"
+    assert odgovor.json["email"] == "ana@primer.rs"
+    assert odgovor.json["ulica"] == "Bulevar  kralja Petra"
+
+
 @pytest.mark.parametrize("izmena", [
     {"email": "nije-email"},
     {"ime": ""},

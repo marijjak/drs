@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -155,9 +155,9 @@ it("prikazuje brojeve, tri poslednja ulova i omiljena mesta", async () => {
   prikazi();
   const ulovi = (await screen.findByRole("heading", { name: "Poslednji ulovi" })).closest("section");
 
-  expect(broj("Zabeleženi ulovi")).toHaveTextContent("4najčešće šaran");
+  await waitFor(() => expect(broj("Zabeleženi ulovi")).toHaveTextContent("4najčešće šaran"));
   expect(broj("Najveći ulov")).toHaveTextContent("7,35 kgšaran");
-  expect(broj("Omiljena mesta")).toHaveTextContent("1");
+  await waitFor(() => expect(broj("Omiljena mesta")).toHaveTextContent("1"));
   expect(within(ulovi).getAllByRole("listitem")).toHaveLength(3);
   expect(within(ulovi).getAllByRole("link", { name: "Tisa kod Titela" })[0]).toHaveAttribute("href", "/lokacije/3");
   const omiljena = screen.getByRole("heading", { name: "Omiljena mesta" }).closest("section");
@@ -169,16 +169,19 @@ it("autor vidi broj objavljenih lokacija, a prazan dnevnik vodi na kartu", async
   mojProfil.mockResolvedValue({ ...PROFIL, uloga: "autor" });
   mojeLokacije.mockResolvedValue([TISA, { ...TISA, id: 4 }]);
   prikazi();
-  await screen.findByText("Objavljene lokacije");
-  expect(broj("Objavljene lokacije")).toHaveTextContent("2");
+  await waitFor(() => expect(broj("Objavljene lokacije")).toHaveTextContent("2"));
   expect(broj("Najveći ulov")).toHaveTextContent("–");
   expect(screen.getByRole("link", { name: "Izaberite lokaciju" })).toHaveAttribute("href", "/");
 });
 
-it("greška pri učitavanju ulova ne sakriva podatke profila", async () => {
+it("greška pri učitavanju ulova ne sakriva omiljena mesta ni podatke profila", async () => {
   mojiUlovi.mockRejectedValue({ greska: "Server trenutno nije dostupan." });
+  omiljeneLokacije.mockResolvedValue([TISA]);
   prikazi();
   expect(await screen.findByRole("alert")).toHaveTextContent("Server trenutno nije dostupan.");
+  expect(broj("Zabeleženi ulovi")).toHaveTextContent("–");
+  expect(await screen.findByRole("link", { name: "Tisa kod Titela" })).toBeInTheDocument();
+  expect(document.querySelector(".profil-mesta .isecak")).not.toHaveClass("undefined");
   expect(screen.getByRole("heading", { name: "Lični podaci" })).toBeInTheDocument();
 });
 
