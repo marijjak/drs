@@ -256,4 +256,4 @@ Prognoza se osvežava kad istekne TTL. Uz nju se čuvaju i koordinate, pa stara 
 
 `services/izvestaj.py`: `pokreni_izvestaj(podaci)` pravi PDF u zasebnom procesu i odmah vraća id izveštaja. Kad proces završi, sam upisuje status u Redis, a klijent ga proverava na 2 sekunde.
 
-`services/scoring.py`: `pokreni_ocenjivanje(lokacija_id, koordinate)` u zasebnom procesu (`Process`) preuzima prognozu, a zatim `Pool.map` ocenjuje svaki dan u posebnom procesu. Rezultat se upisuje u Redis. Za istu lokaciju istovremeno radi samo jedan takav proces.
+`services/obrada_prognoze.py`: `pokreni_ocenjivanje(lokacija_id, koordinate)` u zasebnom procesu (`Process`) preuzima prognozu, a zatim `Pool.map` ocenjuje svaki dan u posebnom procesu. Rezultat se upisuje u Redis. Za istu lokaciju istovremeno radi samo jedan takav proces.

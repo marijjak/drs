@@ -6,12 +6,12 @@ from urllib.parse import parse_qs, urlparse
 import fakeredis
 import pytest
 
-from services import weather
-from services.weather import (
-    KLJUC_GRESKE, KLJUC_PAUZA, PrognozaNedostupna, poslednja_prognoza, prekidac_otvoren,
-    preuzmi_prognozu, sacuvaj_prognozu, sveza_prognoza,
-)
+from services import open_meteo
+from services.prognoza_kes import poslednja_prognoza, sacuvaj_prognozu, sveza_prognoza
+from services.weather import PrognozaNedostupna, prekidac_prognoze, preuzmi_prognozu
 
+KLJUC_GRESKE = "cb:weather:fails"
+KLJUC_PAUZA = "cb:weather:open"
 MESTO = [44.825, 21.335]
 KOLONE = {
     "time": [f"2026-12-{dan}" for dan in range(26, 32)],
@@ -46,7 +46,7 @@ def api(monkeypatch):
 
     lazni = LazniApi()
     lazni.pozivi = []
-    monkeypatch.setattr(weather, "urlopen", lazni)
+    monkeypatch.setattr(open_meteo, "urlopen", lazni)
     return lazni
 
 
@@ -89,9 +89,9 @@ def test_posle_tri_greske_pozivi_se_pauziraju_na_60_sekundi(veza, api):
     api.odgovor = URLError("ne radi")
     neuspesno(veza)
     neuspesno(veza)
-    assert not prekidac_otvoren(veza)
+    assert not prekidac_prognoze(veza).otvoren()
     neuspesno(veza)
-    assert prekidac_otvoren(veza)
+    assert prekidac_prognoze(veza).otvoren()
     assert 0 < veza.ttl(KLJUC_PAUZA) <= 60
 
     neuspesno(veza)
@@ -105,7 +105,7 @@ def test_posle_pauze_jedna_greska_vraca_pauzu_a_uspeh_brise_greske(veza, api):
 
     veza.delete(KLJUC_PAUZA)  # kao da je isteklo 60 sekundi
     neuspesno(veza)
-    assert prekidac_otvoren(veza)
+    assert prekidac_prognoze(veza).otvoren()
 
     veza.delete(KLJUC_PAUZA)
     api.odgovor = {"daily": KOLONE}

@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { slusajNoveUlove } from "../api/pracenje";
 import { useAuth } from "../context/AuthContext";
+import { objaviNovUlov } from "../utils/novUlov";
 import { velikoSlovo } from "../utils/pretraga";
 import { tezina } from "../utils/ulovi";
 
-export const DOGADJAJ_NOV_ULOV = "nov-ulov";
 const NAJVISE = 3;
 
 // Obaveštenja uživo o ulovima na lokacijama koje korisnik prati. Vide se na svim stranicama.
@@ -19,7 +19,7 @@ export default function Obavestenja() {
     const zatvori = slusajNoveUlove((ulov) => {
       postaviObavestenja((stara) => [ulov, ...stara].slice(0, NAJVISE));
       // Otvorena stranica te lokacije na ovo osvežava svoju listu ulova.
-      window.dispatchEvent(new CustomEvent(DOGADJAJ_NOV_ULOV, { detail: ulov }));
+      objaviNovUlov(ulov);
     });
     return () => {
       zatvori();

@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { jednaLokacija } from "../api/lokacije";
 import { useAuth } from "../context/AuthContext";
+import { naNovUlov } from "../utils/novUlov";
 import { velikoSlovo } from "../utils/pretraga";
 import { datumUlova, mere } from "../utils/ulovi";
 import FormaUlova from "./FormaUlova";
 import ListaUlova from "./ListaUlova";
-import { DOGADJAJ_NOV_ULOV } from "./Obavestenja";
 
 export default function UloviLokacije({ lokacija: l, naPromenu }) {
   const { korisnik, ucitava } = useAuth();
@@ -25,11 +25,9 @@ export default function UloviLokacije({ lokacija: l, naPromenu }) {
     }
   }
 
-  useEffect(() => {
-    const naNovUlov = ({ detail }) => detail.location_id === l.id && osvezi();
-    window.addEventListener(DOGADJAJ_NOV_ULOV, naNovUlov);
-    return () => window.removeEventListener(DOGADJAJ_NOV_ULOV, naNovUlov);
-  });
+  useEffect(() => naNovUlov((ulov) => {
+    if (ulov.location_id === l.id) osvezi();
+  }));
 
   function sacuvan() {
     postaviDodaje(false);

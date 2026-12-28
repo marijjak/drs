@@ -7,10 +7,10 @@ import pytest
 
 from extensions import db, uzmi_redis
 from models.location import Location
-from services import scoring
+from services import obrada_prognoze
+from services.prognoza_kes import sacuvaj_prognozu
 from services.scoring import DOBAR_DAN, FORMULA, OPASNO, SAVETI, deo_poena, oceni_dan
-from services.weather import KLJUC_GRESKE, KLJUC_PAUZA, sacuvaj_prognozu
-from tests.test_weather import KOLONE
+from tests.test_weather import KLJUC_GRESKE, KLJUC_PAUZA, KOLONE
 
 IDEALAN = dict(datum="2026-05-10", temp_min=12, temp_max=22, vetar_kmh=8, vetar_pravac=180,
                pritisak_hpa=1015, padavine_mm=0, kod_vremena=1, promena_pritiska=0.5)
@@ -90,7 +90,7 @@ def pokrenuti(monkeypatch):
         def start(self):
             pass
 
-    monkeypatch.setattr(scoring, "Process", LazniProces)
+    monkeypatch.setattr(obrada_prognoze, "Process", LazniProces)
     return procesi
 
 

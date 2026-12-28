@@ -4,30 +4,24 @@ import { omiljeneLokacije, ukloniOmiljenu, urlSlikeLokacije } from "../api/lokac
 import Ocena from "../components/Ocena";
 import { opisVode } from "../utils/karta";
 import { velikoSlovo } from "../utils/pretraga";
+import { useAkcija } from "../utils/useAkcija";
 
 export default function MojeOmiljene() {
   const [lista, postaviListu] = useState(null);
-  const [greska, postaviGresku] = useState("");
-  const [zauzeto, postaviZauzeto] = useState(false);
+  const [greskaUcitavanja, postaviGreskuUcitavanja] = useState("");
+  const { zauzeto, greska: greskaUklanjanja, pokreni } = useAkcija();
+  const greska = greskaUklanjanja || greskaUcitavanja;
 
   useEffect(() => {
     omiljeneLokacije()
       .then(postaviListu)
-      .catch((e) => postaviGresku(e.greska || "Omiljene lokacije nisu učitane."));
+      .catch((e) => postaviGreskuUcitavanja(e.greska || "Omiljene lokacije nisu učitane."));
   }, []);
 
-  async function ukloni(id) {
-    postaviZauzeto(true);
-    postaviGresku("");
-    try {
-      await ukloniOmiljenu(id);
-      postaviListu((stara) => stara.filter((l) => l.id !== id));
-    } catch (e) {
-      postaviGresku(e.greska || "Lokacija nije uklonjena.");
-    } finally {
-      postaviZauzeto(false);
-    }
-  }
+  const ukloni = (id) => pokreni(async () => {
+    await ukloniOmiljenu(id);
+    postaviListu((stara) => stara.filter((l) => l.id !== id));
+  }, "Lokacija nije uklonjena.");
 
   return (
     <section className="kartica lokacije">
