@@ -7,7 +7,7 @@ Distribuirani računarski sistemi 2026/2027.
 - `client/`: React + Vite, u Docker-u ga služi nginx
 - `engine/`: Flask (Python 3.9) REST API i WebSocket
 - MySQL: trajni podaci, preko SQLAlchemy ORM-a
-- Redis: blokada prijave, crna lista tokena i keš prognoze
+- Redis: blokada prijave, crna lista tokena i keš prognoze, lokacija i autora
 
 ## Pokretanje
 
@@ -212,12 +212,25 @@ Kad admin odobri ili odbije zahtev za ulogu autora, korisnik dobija mejl.
 | `login_block:{email}` | blokada posle 3 neuspešna pokušaja | 15 min |
 | `blacklist:{jti}` | odjavljen token | do isteka tokena |
 | `report:{id}` | status PDF izveštaja | 5 min u obradi, zatim 1 h |
+| `popular_locations` | do pet najpopularnijih lokacija | 10 min |
+| `top_authors` | do pet najbolje ocenjenih autora | 10 min |
 | `weather:{id}` | sveža prognoza za lokaciju | 30 min |
 | `weather_last:{id}` | rezerva kad Open-Meteo ne radi | 24 h |
 | `weather_obrada:{id}` | proces već priprema prognozu | 30 s, briše se na kraju obrade |
 | `weather_greska:{id}` | poslednji pokušaj nije uspeo | 10 s |
 | `cb:weather:fails` | broj grešaka zaredom | 10 min od poslednje greške |
 | `cb:weather:open` | pozivi su pauzirani | 60 s |
+
+`GET /api/locations/popular` vraća lokacije koje imaju ocenu ili su nekome omiljene.
+Redom se porede prosečna ocena, broj dodavanja u omiljene i broj ocena.
+Lokacije bez ocene dolaze poslednje. `GET /api/authors/top` koristi isti prosek svih
+ocena autorovih lokacija kao PDF izveštaj.
+
+Prvi poziv čita iz baze i čuva rezultat u Redis-u. Sledeći pozivi ne produžavaju TTL.
+Posle izmene lokacija, ocena ili omiljenih, promene imena, brisanja naloga ili dodavanja
+test podataka, `invalidate_location_caches()` briše obe liste. Ako Redis nije dostupan,
+ove dve javne rute čitaju iz baze. Ako brisanje ne uspe, prethodni rezultat može ostati do isteka TTL-a.
+
 
 Prognoza se osvežava kad istekne TTL. Uz nju se čuvaju i koordinate, pa stara prognoza ne važi kad autor promeni koordinate lokacije.
 

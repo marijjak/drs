@@ -4,6 +4,7 @@ from redis.exceptions import RedisError
 from config import Config
 from extensions import cors, db, init_redis, jwt, sock
 from komande import registruj_komande
+from routes.rangiranje import rangiranje_bp
 from routes.locations import locations_bp
 from routes.admin import admin_bp
 from routes.auth import auth_bp
@@ -44,6 +45,7 @@ def create_app(config_class=Config):
     sock.init_app(app)
 
     app.register_blueprint(locations_bp)
+    app.register_blueprint(rangiranje_bp)
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
