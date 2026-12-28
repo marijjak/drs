@@ -9,7 +9,8 @@ from extensions import db
 from models.role_request import RoleRequest
 from models.user import User
 from schemas.profil import ProfilSchema
-from services.slike import proveri_sliku, sacuvaj_sliku
+from services.forma import ucitaj_sliku
+from services.slike import obrisi_slike
 from services.vreme import utc_iso
 from services.zahtevi_uloga import NA_CEKANJU, poruka_za_admine, proveri_moze_da_posalje
 from sockets.admin_ws import notify_admins
@@ -57,17 +58,14 @@ def izmeni_profil():
 @auth_veza.login_required
 def postavi_sliku():
     korisnik = auth_veza.trenutni_korisnik()
-    fajl = request.files.get("slika")
-    if fajl is None:
-        return jsonify({"greska": "Pošaljite sliku u polju 'slika'."}), 400
-    sadrzaj = fajl.read()
+    stara = korisnik.slika
     try:
-        ekstenzija = proveri_sliku(fajl.filename, sadrzaj)
-    except ValueError as e:
-        return jsonify({"greska": str(e)}), 400
+        korisnik.slika = ucitaj_sliku("Izaberite fotografiju.")
+    except ValidationError as e:
+        return jsonify({"greske": e.messages}), 400
 
-    korisnik.slika = sacuvaj_sliku(sadrzaj, ekstenzija, current_app.config["UPLOAD_FOLDER"])
     db.session.commit()
+    obrisi_slike([stara], current_app.config["UPLOAD_FOLDER"])
     return jsonify({"slika": korisnik.slika})
 
 

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { postaviSliku } from "../api/profil";
+import { greskeSaServera } from "../utils/validacija";
 
 const MAX_SLIKA = 2 * 1024 * 1024;
 
@@ -23,7 +24,7 @@ export default function FotografijaProfila({ naPromenu }) {
       naPromenu((await postaviSliku(fajl)).slika);
       setPoruka({ tip: "uspeh", tekst: "Fotografija je promenjena." });
     } catch (e) {
-      setPoruka({ tip: "greska", tekst: e.greska || "Fotografija nije sačuvana." });
+      setPoruka({ tip: "greska", tekst: greskeSaServera(e.greske).slika || e.greska || "Fotografija nije sačuvana." });
     }
   }
 

@@ -87,7 +87,7 @@ it("greška sa servera stoji uz polje", async () => {
 });
 
 it("fotografija se šalje odmah, poruka stoji uz avatar, a isti fajl može ponovo", async () => {
-  vi.mocked(postaviSliku).mockResolvedValueOnce({ slika: "nova.png" }).mockRejectedValueOnce({ greska: "Neispravna slika." });
+  vi.mocked(postaviSliku).mockResolvedValueOnce({ slika: "nova.png" }).mockRejectedValueOnce({ greske: { slika: ["Neispravna slika."] } });
   const osoba = prikazi();
   await osoba.click(await screen.findByRole("button", { name: "Izmeni podatke" }));
   const ulaz = screen.getByLabelText("Izaberi fotografiju");

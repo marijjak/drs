@@ -1,10 +1,15 @@
+import io
 import json
-from datetime import datetime, timedelta
+import os
+from datetime import date, datetime, timedelta
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+import routes.admin
 from extensions import db
+from models.catch import Catch
+from models.location import Location
 from models.role_request import RoleRequest
 from sockets import admin_ws
 
@@ -68,6 +73,51 @@ def test_admin_brise_korisnika_i_njegove_zahteve(client, prijava, napravi_korisn
     assert odgovor.status_code == 204
     assert client.get("/api/admin/users").json[0]["id"] == admin.id
     assert RoleRequest.query.count() == 0
+
+
+@pytest.fixture
+def lokacija_sa_slikama(app, napravi_korisnika):
+    """Autor i ribolovac sa profilnim slikama, lokacija i po jedan ulov oba korisnika na njoj."""
+    os.makedirs(app.config["UPLOAD_FOLDER"])
+
+    def slika(ime):
+        open(os.path.join(app.config["UPLOAD_FOLDER"], ime), "w").close()
+        return ime
+
+    autor = napravi_korisnika("autor", slika=slika("autor.png"))
+    ribolovac = napravi_korisnika(slika=slika("ribolovac.png"))
+    lokacija = Location(
+        autor_id=autor.id, naziv="Dunav", latitude=45.25, longitude=19.84, tip_vode="reka",
+        ciljne_ribe=["som"], sezona="leto", doba_dana="jutro", trajanje_izleta="3 sata",
+        tezina="srednji", broj_ribolovaca=2, oprema_mamci="kukuruz", tehnika="plovak",
+        slika=slika("lokacija.png"),
+    )
+    lokacija.ulovi = [
+        Catch(user_id=korisnik.id, vrsta="som", tezina_kg=5, duzina_cm=80, datum=date(2026, 6, 14),
+              slika=slika(f"ulov-{korisnik.uloga}.png"))
+        for korisnik in (autor, ribolovac)
+    ]
+    db.session.add(lokacija)
+    db.session.commit()
+    return {"autor": autor.id, "ribolovac": ribolovac.id}
+
+
+@pytest.mark.parametrize("obrisan, preostale", [
+    ("autor", {"ribolovac.png"}),
+    ("ribolovac", {"autor.png", "lokacija.png", "ulov-autor.png"}),
+])
+def test_brisanje_korisnika_brise_slike_i_kes(
+    client, app, prijava, napravi_korisnika, lokacija_sa_slikama, monkeypatch, obrisan, preostale
+):
+    pozivi = []
+    monkeypatch.setattr(routes.admin, "invalidate_location_caches", lambda: pozivi.append("kes"))
+    prijava(napravi_korisnika("admin"))
+
+    odgovor = client.delete(f"/api/admin/users/{lokacija_sa_slikama[obrisan]}")
+
+    assert odgovor.status_code == 204
+    assert set(os.listdir(app.config["UPLOAD_FOLDER"])) == preostale
+    assert pozivi == ["kes"]
 
 
 def test_admin_ne_moze_da_obrise_sebe(client, prijava, napravi_korisnika):
