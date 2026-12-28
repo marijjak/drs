@@ -1,8 +1,8 @@
 # Zahtevi za ulogu autora.
 #
-# Pravila bez baze: ko sme da pošalje zahtev, kako admin donosi odluku
-# i poruka za /ws/admin. Rute (routes/users.py, routes/admin.py) samo
-# pozivaju ove funkcije, pa se pravila testiraju i bez baze.
+# Pravila bez baze: ko sme da pošalje zahtev, koju ulogu korisnik dobija
+# posle odluke, i tekst poruke za /ws/admin i mejla. Rute (routes/users.py,
+# routes/admin.py) samo pozivaju ove funkcije, pa se pravila testiraju i bez baze.
 
 # Uloge korisnika
 ULOGA_RIBOLOVAC = "ribolovac"
@@ -21,24 +21,6 @@ def proveri_moze_da_posalje(uloga, ima_zahtev_na_cekanju):
         raise ValueError("Zahtev za ulogu autora može da pošalje samo ribolovac.")
     if ima_zahtev_na_cekanju:
         raise ValueError("Već imate zahtev koji čeka odluku administratora.")
-
-
-def obradi_odluku(trenutni_status, odluka, razlog=None):
-    """Proverava odluku administratora i vraća (novi_status, razlog).
-
-    odluka: "odobren" ili "odbijen". Kod odbijanja je razlog obavezan
-    (traži ga specifikacija). Kod odobrenja se razlog ne čuva.
-    Za sve neispravno baca ValueError, a ruta tada vraća 400 sa tom porukom.
-    """
-    if trenutni_status != NA_CEKANJU:
-        raise ValueError("Zahtev je već obrađen.")
-    if odluka not in (ODOBREN, ODBIJEN):
-        raise ValueError(f"Odluka mora biti '{ODOBREN}' ili '{ODBIJEN}'.")
-    if odluka == ODBIJEN:
-        if not isinstance(razlog, str) or not razlog.strip():
-            raise ValueError("Za odbijanje zahteva mora se navesti razlog.")
-        return ODBIJEN, razlog.strip()
-    return ODOBREN, None
 
 
 def nova_uloga(status, trenutna_uloga):

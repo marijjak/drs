@@ -6,27 +6,24 @@ from marshmallow import Schema, ValidationError, fields, validate, validates
 POLOVI = ["muski", "zenski"]
 
 
+def _obavezan_tekst(max_duzina):
+    return fields.Str(required=True, validate=[
+        validate.Regexp(r"\s*\S", error="Polje ne sme biti prazno."),
+        validate.Length(max=max_duzina),
+    ])
+
+
 class ProfilSchema(Schema):
-    ime = fields.Str(required=True, validate=validate.Length(min=1, max=50))
-    prezime = fields.Str(required=True, validate=validate.Length(min=1, max=50))
+    ime = _obavezan_tekst(50)
+    prezime = _obavezan_tekst(50)
     email = fields.Email(required=True, validate=validate.Length(max=120))
     datum_rodjenja = fields.Date(required=True)
     pol = fields.Str(required=True, validate=validate.OneOf(POLOVI))
-    drzava = fields.Str(required=True, validate=validate.Length(min=1, max=60))
-    ulica = fields.Str(required=True, validate=validate.Length(min=1, max=100))
-    broj = fields.Str(required=True, validate=validate.Length(min=1, max=10))
+    drzava = _obavezan_tekst(60)
+    ulica = _obavezan_tekst(100)
+    broj = _obavezan_tekst(10)
 
     @validates("datum_rodjenja")
     def proveri_datum(self, vrednost, **kwargs):
         if vrednost >= date.today():
             raise ValidationError("Datum rođenja mora biti u prošlosti.")
-
-    @validates("ime")
-    def proveri_ime(self, vrednost, **kwargs):
-        if not vrednost.strip():
-            raise ValidationError("Ime ne sme biti prazno.")
-
-    @validates("prezime")
-    def proveri_prezime(self, vrednost, **kwargs):
-        if not vrednost.strip():
-            raise ValidationError("Prezime ne sme biti prazno.")

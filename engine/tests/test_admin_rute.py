@@ -1,4 +1,3 @@
-import io
 import json
 import os
 from datetime import date, datetime, timedelta
@@ -6,7 +5,6 @@ from datetime import date, datetime, timedelta
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-import routes.admin
 from extensions import db
 from models.catch import Catch
 from models.location import Location
@@ -20,6 +18,14 @@ class LazniSocket:
 
     def send(self, poruka):
         self.poslato.append(poruka)
+
+
+@pytest.fixture
+def admin_socket(monkeypatch):
+    """Jedan otvoren admin WebSocket."""
+    socket = LazniSocket()
+    monkeypatch.setattr(admin_ws, "admin_sockets", [socket])
+    return socket
 
 
 ADMIN_RUTE = [
@@ -110,7 +116,7 @@ def test_brisanje_korisnika_brise_slike_i_kes(
     client, app, prijava, napravi_korisnika, lokacija_sa_slikama, monkeypatch, obrisan, preostale
 ):
     pozivi = []
-    monkeypatch.setattr(routes.admin, "invalidate_location_caches", lambda: pozivi.append("kes"))
+    monkeypatch.setattr("services.korisnici.invalidate_location_caches", lambda: pozivi.append("kes"))
     prijava(napravi_korisnika("admin"))
 
     odgovor = client.delete(f"/api/admin/users/{lokacija_sa_slikama[obrisan]}")
@@ -133,9 +139,7 @@ def test_brisanje_nepostojeceg_korisnika_vraca_404(client, prijava, napravi_kori
 
 # --- zahtev za ulogu autora ---
 
-def test_ribolovac_salje_zahtev_i_admini_ga_vide_uzivo(client, prijava, napravi_korisnika):
-    socket = LazniSocket()
-    admin_ws.admin_sockets[:] = [socket]
+def test_ribolovac_salje_zahtev_i_admini_ga_vide_uzivo(client, prijava, napravi_korisnika, admin_socket):
     ribolovac = napravi_korisnika()
     prijava(ribolovac)
 
@@ -143,10 +147,9 @@ def test_ribolovac_salje_zahtev_i_admini_ga_vide_uzivo(client, prijava, napravi_
 
     assert odgovor.status_code == 201
     assert odgovor.json["status"] == "na_cekanju"
-    poruka = json.loads(socket.poslato[0])
+    poruka = json.loads(admin_socket.poslato[0])
     assert poruka["tip"] == "nov_zahtev_za_ulogu"
     assert poruka["korisnik_id"] == ribolovac.id
-    admin_ws.admin_sockets[:] = []
 
 
 def test_dupli_zahtev_za_ulogu_vraca_400(client, prijava, napravi_korisnika):
@@ -308,16 +311,13 @@ def _je_sada_u_utc(tekst):
     return vreme.utcoffset() == timedelta(0) and abs(vreme.replace(tzinfo=None) - datetime.utcnow()) < timedelta(minutes=1)
 
 
-def test_vremena_se_salju_sa_utc_zonom(client, prijava, napravi_korisnika):
-    socket = LazniSocket()
-    admin_ws.admin_sockets[:] = [socket]
+def test_vremena_se_salju_sa_utc_zonom(client, prijava, napravi_korisnika, admin_socket):
     _, zahtev_id = _zahtev(client, prijava, napravi_korisnika)
-    admin_ws.admin_sockets[:] = []
 
     iz_liste = client.get("/api/admin/role-requests").json[0]
     odluka = client.put(f"/api/admin/role-requests/{zahtev_id}", json={"odluka": "odobren"}).json
 
-    assert _je_sada_u_utc(json.loads(socket.poslato[0])["vreme"])
+    assert _je_sada_u_utc(json.loads(admin_socket.poslato[0])["vreme"])
     assert _je_sada_u_utc(iz_liste["datum_zahteva"])
     assert iz_liste["datum_odluke"] is None
     assert _je_sada_u_utc(odluka["datum_odluke"])

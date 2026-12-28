@@ -2,7 +2,7 @@ from datetime import datetime
 
 from extensions import db
 from services.vreme import utc_iso
-from services.zahtevi_uloga import NA_CEKANJU
+from services.zahtevi_uloga import NA_CEKANJU, ODBIJEN
 
 
 class RoleRequest(db.Model):
@@ -21,6 +21,15 @@ class RoleRequest(db.Model):
     razlog_odbijanja = db.Column(db.String(500))
     datum_zahteva = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     datum_odluke = db.Column(db.DateTime)
+
+    def odluci(self, odluka, razlog=None):
+        """Upisuje odluku administratora. Telo zahteva je već proverila OdlukaSchema."""
+        if self.status != NA_CEKANJU:
+            raise ValueError("Zahtev je već obrađen.")
+        self.status = odluka
+        self.na_cekanju_za = None
+        self.razlog_odbijanja = razlog.strip() if odluka == ODBIJEN else None
+        self.datum_odluke = datetime.utcnow()
 
     def to_dict(self):
         return {
