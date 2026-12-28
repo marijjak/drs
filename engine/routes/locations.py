@@ -8,6 +8,7 @@ import auth_veza
 from extensions import db
 from models.catch import Catch
 from models.favorite import Favorite
+from models.follow import Follow
 from models.location import Location
 from models.rating import Rating
 from schemas.location import LocationSchema
@@ -70,12 +71,14 @@ def jedna(id):
         return {"greska": "Lokacija ne postoji."}, 404
     podaci = sa_autorom(lokacija)
     podaci["broj_omiljenih"] = Favorite.query.filter_by(location_id=id).count()
-    # Stranica je javna, pa neprijavljen korisnik nema svoju ocenu ni omiljene.
+    # Stranica je javna, pa neprijavljen korisnik nema svoju ocenu, omiljene ni praćenje.
     korisnik = auth_veza.trenutni_korisnik()
     moja = korisnik and Rating.query.filter_by(user_id=korisnik.id, location_id=id).first()
     omiljena = korisnik and Favorite.query.filter_by(user_id=korisnik.id, location_id=id).first()
+    pracenje = korisnik and Follow.query.filter_by(user_id=korisnik.id, location_id=id).first()
     podaci["moja_ocena"] = moja.ocena if moja else None
     podaci["omiljena"] = bool(omiljena)
+    podaci["prati"] = bool(pracenje)
     ulovi = (
         Catch.query.filter_by(location_id=id)
         .options(joinedload(Catch.korisnik), joinedload(Catch.lokacija))

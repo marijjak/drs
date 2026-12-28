@@ -12,6 +12,7 @@ from models.catch import Catch
 from models.location import Location
 from schemas.catch import CatchSchema
 from services.forma import procitaj_podatke, ucitaj_sliku
+from services.pracenje import javi_pratiocima
 from services.slike import obrisi_slike
 from services.zahtevi_uloga import ULOGA_AUTOR, ULOGA_RIBOLOVAC
 
@@ -49,6 +50,7 @@ def dodaj(id):
     ulov.slika = ucitaj_sliku()
     db.session.add(ulov)
     db.session.commit()
+    javi_pratiocima(ulov)
     return ulov.to_dict(), 201
 
 

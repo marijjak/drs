@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { dodajOmiljenu, oceniLokaciju, ukloniOmiljenu } from "../api/lokacije";
+import { pratiLokaciju, prestaniDaPratis } from "../api/pracenje";
 import { useAuth } from "../context/AuthContext";
 import Ocena from "./Ocena";
 
@@ -33,7 +34,7 @@ export default function OcenaIOmiljena({ lokacija: l, naPromenu }) {
       </p>
 
       {!korisnik && !ucitava && (
-        <p><Link to="/prijava" state={{ odakle: `/lokacije/${l.id}` }}>Prijavite se</Link> da ocenite lokaciju ili je sačuvate.</p>
+        <p><Link to="/prijava" state={{ odakle: `/lokacije/${l.id}` }}>Prijavite se</Link> da ocenite, sačuvate ili pratite lokaciju.</p>
       )}
 
       {korisnik && (
@@ -55,6 +56,11 @@ export default function OcenaIOmiljena({ lokacija: l, naPromenu }) {
           <button type="button" className="sekundarno" disabled={zauzeto} aria-pressed={Boolean(l.omiljena)}
             onClick={() => posalji(() => (l.omiljena ? ukloniOmiljenu(l.id) : dodajOmiljenu(l.id)))}>
             <span aria-hidden="true">{l.omiljena ? "♥" : "♡"} </span>{l.omiljena ? "U omiljenima" : "Dodaj u omiljene"}
+          </button>
+          <button type="button" className="sekundarno" disabled={zauzeto} aria-pressed={Boolean(l.prati)}
+            title="Dobijate obaveštenje kad neko ovde zabeleži ulov"
+            onClick={() => posalji(() => (l.prati ? prestaniDaPratis(l.id) : pratiLokaciju(l.id)))}>
+            {l.prati ? "Pratite" : "Prati"}
           </button>
         </div>
       )}

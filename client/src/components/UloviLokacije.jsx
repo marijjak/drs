@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { jednaLokacija } from "../api/lokacije";
 import { useAuth } from "../context/AuthContext";
@@ -6,6 +6,7 @@ import { velikoSlovo } from "../utils/pretraga";
 import { datumUlova, mere } from "../utils/ulovi";
 import FormaUlova from "./FormaUlova";
 import ListaUlova from "./ListaUlova";
+import { DOGADJAJ_NOV_ULOV } from "./Obavestenja";
 
 export default function UloviLokacije({ lokacija: l, naPromenu }) {
   const { korisnik, ucitava } = useAuth();
@@ -20,9 +21,15 @@ export default function UloviLokacije({ lokacija: l, naPromenu }) {
       const nova = await jednaLokacija(l.id);
       naPromenu(l.id, { ulovi: nova.ulovi, rekordni_ulov: nova.rekordni_ulov });
     } catch {
-      postaviGresku("Promena je sačuvana, ali lista nije osvežena. Osvežite stranicu.");
+      postaviGresku("Lista ulova nije osvežena. Osvežite stranicu.");
     }
   }
+
+  useEffect(() => {
+    const naNovUlov = ({ detail }) => detail.location_id === l.id && osvezi();
+    window.addEventListener(DOGADJAJ_NOV_ULOV, naNovUlov);
+    return () => window.removeEventListener(DOGADJAJ_NOV_ULOV, naNovUlov);
+  });
 
   function sacuvan() {
     postaviDodaje(false);
