@@ -46,6 +46,16 @@ it("ne šalje praznu prijavu", async () => {
   expect(authApi.prijavi).not.toHaveBeenCalled();
 });
 
+it("lozinka može da se prikaže i ponovo sakrije", async () => {
+  const korisnik = prikazi("/prijava");
+  const lozinka = screen.getByLabelText("Lozinka");
+
+  await korisnik.click(screen.getByRole("button", { name: "Prikaži unos" }));
+  expect(lozinka).toHaveAttribute("type", "text");
+  await korisnik.click(screen.getByRole("button", { name: "Sakrij unos" }));
+  expect(lozinka).toHaveAttribute("type", "password");
+});
+
 it("posle prijave čuva token i prikazuje korisnika", async () => {
   authApi.prijavi.mockResolvedValue({ token: "abc", korisnik: RIBOLOVAC });
   await popuni(prikazi("/prijava"));

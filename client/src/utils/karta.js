@@ -1,6 +1,5 @@
 import { MESTA } from "../podaci/mesta";
 import vode from "../podaci/vode.json";
-import { uprosti } from "./pretraga";
 
 const { zapad, jug, istok, sever } = vode.okvir;
 const SKALA_X = Math.cos((44.2 * Math.PI) / 180) * 100;
@@ -43,12 +42,4 @@ export function opisVode({ tip_vode: tip, latitude, longitude }) {
   const polozaj = opisPolozaja(latitude, longitude);
   const veza = !polozaj ? "" : polozaj.startsWith("kod") ? " " : ", ";
   return tip.charAt(0).toUpperCase() + tip.slice(1) + veza + polozaj;
-}
-
-export function oblikVode(tip) {
-  const t = uprosti(tip);
-  if (["kanal"].some((r) => t.includes(r))) return "kanal";
-  if (["jezer", "akumulac", "bara", "sljunc", "ribnjak", "mrtvaj"].some((r) => t.includes(r))) return "jezero";
-  if (["rek", "recic", "potok", "rukavac"].some((r) => t.includes(r))) return "reka";
-  return "ostalo";
 }

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { registruj } from "../api/auth";
 import Polje from "../components/Polje";
+import StranaNaloga from "../components/StranaNaloga";
 import { useAuth } from "../context/AuthContext";
+import podVodom from "../slike/pod-vodom.jpg";
 import { danas, greskeSaServera, proveriRegistraciju } from "../utils/validacija";
 
 const PRAZNA = {
@@ -51,8 +53,9 @@ export default function Registracija() {
   }
 
   return (
-    <section className="kartica">
-      <h1>Registracija</h1>
+    <StranaNaloga slika={podVodom} naslov="Registracija" poruka="Napravite nalog" siroka
+      opis="Čuvajte omiljene lokacije, beležite ulove i ocenite mesta na kojima ste pecali.">
+      <title>Registracija | Ribolovne lokacije</title>
       {poruka && <p className="greska" role="alert">{poruka}</p>}
       <form onSubmit={posalji} noValidate>
         <div className="mreza">
@@ -75,6 +78,6 @@ export default function Registracija() {
         <button type="submit" disabled={salje}>{salje ? "Slanje…" : "Registruj se"}</button>
       </form>
       <p>Već imate nalog? <Link to="/prijava">Prijavite se</Link></p>
-    </section>
+    </StranaNaloga>
   );
 }

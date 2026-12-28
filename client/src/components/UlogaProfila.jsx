@@ -58,6 +58,7 @@ export default function UlogaProfila({ uloga }) {
     return (
       <Okvir naslov="Administracija" tekst="Pregled korisnika i odluke o zahtevima za ulogu autora.">
         <div className="akcije-red">
+          <Link className="dugme sekundarno" to="/admin">Pregled</Link>
           <Link className="dugme sekundarno" to="/admin/korisnici">Korisnici</Link>
           <Link className="dugme" to="/admin/zahtevi">Zahtevi</Link>
         </div>

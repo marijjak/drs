@@ -39,6 +39,7 @@ export default function FormaProfila({ profil, naSliku, naSacuvan, naOtkazi }) {
 
   return (
     <form className="profil" onSubmit={sacuvaj} noValidate>
+      <title>Izmena profila | Ribolovne lokacije</title>
       <ZaglavljeProfila profil={profil}>
         <div className="profil-ime">
           <h1 className="samo-citac">Izmena profila</h1>
@@ -54,7 +55,7 @@ export default function FormaProfila({ profil, naSliku, naSacuvan, naOtkazi }) {
         <FotografijaProfila naPromenu={naSliku} />
       </ZaglavljeProfila>
       {greska && <p className="greska" role="alert">{greska}</p>}
-      <div className="profil-grupe">
+      <div className="profil-podaci profil-forma">
         <section>
           <h2><Ikona oblik="osoba" />Lični podaci</h2>
           <Polje naziv="Datum rođenja" type="date" max={danas()} {...polje("datum_rodjenja")} />

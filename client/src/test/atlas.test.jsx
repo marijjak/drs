@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
 import { posaljiZahtev } from "../api/klijent";
 import { AuthProvider } from "../context/AuthContext";
-import { oblikVode, opisVode, polje } from "../utils/karta";
+import { opisVode, polje } from "../utils/karta";
 import { PRAZNI_FILTERI, brojLokacija, filtriraj, koraci } from "../utils/pretraga";
 
 vi.mock("../api/klijent", async (original) => ({ ...(await original()), posaljiZahtev: vi.fn() }));
@@ -89,34 +89,57 @@ it("prvi rezultat je izabran, a izbor na karti i u indeksu pokazuje isto mesto",
   await osoba.unhover(screen.getByRole("button", { name: "Palićko jezero, polje B1" }));
   expect(document.querySelector("#lokacija-2")).toHaveClass("aktivan", "izabran");
   expect(document.querySelector("#lokacija-1")).not.toHaveClass("aktivan");
-  expect(screen.getAllByRole("link", { name: /Palićko jezero/ })).toHaveLength(2);
+  expect(screen.getAllByRole("link", { name: /Palićko jezero/ })).toHaveLength(1);
   const pregled = screen.getByRole("region", { name: "Izabrano mesto: Palićko jezero" });
   expect(within(pregled).getByText("Šaran")).toBeInTheDocument();
-  expect(within(pregled).getByText("Leto · jutro")).toBeInTheDocument();
-  expect(document.querySelector(".oznaka.aktivna")).toHaveClass("jezero");
+  expect(within(pregled).getByText("Leto, jutro")).toBeInTheDocument();
 
   await osoba.click(screen.getByRole("button", { name: "Uvala Lučice" }));
   expect(screen.getByRole("link", { name: "Otvori detalje: Uvala Lučice" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Palićko jezero, polje B1" })).toHaveAttribute("aria-pressed", "false");
 });
 
-it("dva mesta u polju B2 imaju svaki svoju oznaku, sa strane koja ne pokriva drugo mesto", async () => {
-  posaljiZahtev.mockImplementation(async () => ({ lokacije: [KANAL, TISA] }));
+it("prelaz mišem ističe oznaku, a pregled ostaje na izabranom mestu", async () => {
   const osoba = prikazi();
-  await screen.findByText("2 lokacije");
-  const oznaka = () => document.querySelector(".oznaka.aktivna");
+  await screen.findByText("3 lokacije");
+  const oznaka = screen.getByRole("button", { name: "Palićko jezero, polje B1" });
 
-  expect(oznaka()).toHaveTextContent("Mali bački kanal u Novom Sadu");
-  expect(oznaka()).toHaveClass("levo");
-  await osoba.click(screen.getByRole("button", { name: "Tisa kod Titela" }));
-  await osoba.unhover(screen.getByRole("button", { name: "Tisa kod Titela" }));
-  expect(oznaka()).toHaveTextContent("Tisa kod Titela");
-  expect(oznaka()).not.toHaveClass("levo");
-  expect(oznaka()).toHaveClass("reka");
-  expect(screen.getByRole("region", { name: "Izabrano mesto: Tisa kod Titela" })).toHaveTextContent("Smuđ, štuka");
-  expect(document.querySelectorAll(".oznaka a")).toHaveLength(1);
+  await osoba.hover(oznaka);
+  expect(oznaka).toHaveClass("aktivna");
+  expect(document.querySelectorAll(".oznaka.aktivna")).toHaveLength(1);
+  expect(screen.getByRole("region", { name: "Izabrano mesto: Tisa kod Titela" })).toBeInTheDocument();
+  await osoba.unhover(oznaka);
+  expect(oznaka).not.toHaveClass("aktivna");
+});
+
+it("ista oznaka polja stoji na karti, u listi i u pregledu", async () => {
+  prikazi();
+  await screen.findByText("3 lokacije");
+  expect(document.querySelector("#lokacija-1 .sifra")).toHaveTextContent("Polje B2");
+  expect(document.querySelector("#lokacija-3 .sifra")).not.toBeInTheDocument();
+  expect(document.querySelector(".pregled .sifra")).toHaveTextContent("Polje B2");
   expect(document.querySelector(".karta-kolone .aktivno")).toHaveTextContent("B");
   expect(document.querySelector(".karta-redovi .aktivno")).toHaveTextContent("2");
+});
+
+it("dugme za tip vode filtrira listu, a Sve vode ga poništava", async () => {
+  const osoba = prikazi();
+  await screen.findByText("3 lokacije");
+  const jezero = screen.getByRole("button", { name: "Jezero" });
+
+  await osoba.click(jezero);
+  expect(jezero).toHaveAttribute("aria-pressed", "true");
+  expect(nazivi()).toEqual(["Palićko jezero"]);
+  await osoba.click(screen.getByRole("button", { name: "Sve vode" }));
+  expect(nazivi()).toHaveLength(3);
+});
+
+it("lokacija bez slike na listi dobija isečak karte", async () => {
+  posaljiZahtev.mockImplementation(async () => ({ lokacije: [TISA, { ...PALIC, slika: "palic.jpg" }] }));
+  prikazi();
+  await screen.findByText("2 lokacije");
+  expect(document.querySelector("#lokacija-1 svg.red-slika")).toBeInTheDocument();
+  expect(document.querySelector("#lokacija-2 img.red-slika")).toBeInTheDocument();
 });
 
 it("dodatni filteri su skriveni dok se ne otvore, osim kad su već uključeni", async () => {
@@ -127,13 +150,6 @@ it("dodatni filteri su skriveni dok se ne otvore, osim kad su već uključeni", 
   await osoba.selectOptions(screen.getByLabelText("Težina"), "srednji");
   expect(screen.getByRole("status")).toHaveTextContent("1 od 3 mesta");
   expect(screen.getByRole("button", { name: "Još filtera (1)" })).toHaveAttribute("aria-expanded", "true");
-});
-
-it.each([
-  ["reka", "reka"], ["Rečica", "reka"], ["potok", "reka"], ["Jezero", "jezero"], ["akumulaciono jezero", "jezero"],
-  ["šljunčara", "jezero"], ["bara", "jezero"], ["kanal DTD", "kanal"], ["more", "ostalo"], ["", "ostalo"],
-])("tip vode %j dobija oznaku %s", (tip, oblik) => {
-  expect(oblikVode(tip)).toBe(oblik);
 });
 
 it("greška servera na listi daje poruku i ponovni pokušaj", async () => {
@@ -159,18 +175,18 @@ it("prazan rezultat nudi povratak na sve lokacije", async () => {
   expect(screen.getByText("3 lokacije")).toBeInTheDocument();
 });
 
-it("detalj odmah daje podatke za odluku i terensku belešku", async () => {
+it("detalj odmah daje podatke za odluku, tehniku i put do mesta", async () => {
   posaljiZahtev.mockImplementation(async () => ({ ...TISA, slika: "a.jpg", tehnika: "1. Pretraži obalu ispod vrba.\n2. Vodi polako." }));
   prikazi("/lokacije/1");
-  const naslov = await screen.findByRole("heading", { level: 1, name: "Tisa kod Titela" });
-  const podaci = within(naslov.closest("header")).getAllByRole("listitem").map((li) => li.textContent);
-  expect(podaci).toEqual(["Smuđ, štuka", "Leto · jutro", "Potrebna dozvola"]);
-  expect(screen.getByText("Polje", { exact: false }).closest(".sifra")).toHaveTextContent("B2");
-  const zaIzlazak = screen.getByRole("heading", { name: "Za izlazak" }).closest("section");
-  expect(within(zaIzlazak).getByText("Savet sa terena").closest("p")).toHaveTextContent("Pretraži obalu ispod vrba.");
-  expect(naslov.closest(".lokacija-glava").querySelector("iframe")).toHaveAttribute("title", "Karta okoline: Tisa kod Titela");
-  const tehnika = screen.getByRole("heading", { name: "Tehnika" }).closest("section");
-  expect(within(tehnika).getAllByRole("listitem")).toHaveLength(2);
+  expect(await screen.findByRole("heading", { level: 1, name: "Tisa kod Titela" })).toBeInTheDocument();
+  const podatak = (naziv) => screen.getByText(naziv, { selector: "dt" }).nextElementSibling;
+  expect(podatak("Riba")).toHaveTextContent("Smuđ, štuka");
+  expect(podatak("Najbolje vreme")).toHaveTextContent("Leto, jutro");
+  expect(podatak("Dozvola")).toHaveTextContent("Potrebna");
+  const tehnika = screen.getByRole("heading", { name: "Kako se ovde peca" }).closest("section");
+  expect(within(tehnika).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Pretraži obalu ispod vrba.", "Vodi polako."]);
+  expect(screen.getByTitle("Karta okoline: Tisa kod Titela")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Otvori putanju u Google mapama" })).toHaveAttribute("href", expect.stringContaining("45.205,20.313"));
   expect(screen.getByRole("img", { name: "Tisa kod Titela" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Izmeni u mojim lokacijama" })).not.toBeInTheDocument();
 });

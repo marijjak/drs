@@ -39,7 +39,22 @@ export function proveriUlov({ vrsta, tezina_kg, duzina_cm, datum, slika }) {
 
 const ispisi = (broj) => broj.toLocaleString("sr-Latn-RS", { maximumFractionDigits: 3 });
 
-export const mere = (ulov) => `${ispisi(ulov.tezina_kg)} kg · ${ispisi(ulov.duzina_cm)} cm`;
+export const tezina = (ulov) => `${ispisi(ulov.tezina_kg)} kg`;
+
+export const mere = (ulov) => `${tezina(ulov)} · ${ispisi(ulov.duzina_cm)} cm`;
+
+export const najveciUlov = (ulovi) =>
+  ulovi.reduce((najveci, u) => (!najveci || u.tezina_kg > najveci.tezina_kg ? u : najveci), null);
+
+/** Vrsta koja se najviše puta javlja. Kod istog broja prednost ima skorija, jer su ulovi poređani od najnovijeg. */
+export function najcescaVrsta(ulovi) {
+  const broj = new Map();
+  for (const { vrsta } of ulovi) {
+    const naziv = vrsta.toLowerCase();
+    broj.set(naziv, (broj.get(naziv) || 0) + 1);
+  }
+  return [...broj].reduce((prva, druga) => (druga[1] > prva[1] ? druga : prva), [null, 0])[0];
+}
 
 export const datumUlova = (datum) =>
   new Date(datum).toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

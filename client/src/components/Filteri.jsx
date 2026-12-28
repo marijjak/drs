@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { OZNAKE, razlicite, velikoSlovo } from "../utils/pretraga";
+import { OZNAKE, razlicite, uprosti, velikoSlovo } from "../utils/pretraga";
 
 const REDOSLED_TEZINE = ["početnik", "srednji", "napredni"];
 const NAZIVI_OZNAKA = { deca: "Pogodno za decu", noc: "Noćni ribolov", besplatno: "Besplatno" };
@@ -15,6 +15,18 @@ function Izbor({ naziv, svi, vrednost, opcije, naPromenu }) {
   );
 }
 
+function TipVode({ vrednost, tipovi, naPromenu }) {
+  return (
+    <div className="izbor" role="group" aria-label="Tip vode">
+      {["", ...tipovi].map((tip) => (
+        <button key={tip} type="button" aria-pressed={uprosti(tip) === uprosti(vrednost)} onClick={() => naPromenu(tip)}>
+          {tip ? velikoSlovo(tip) : "Sve vode"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function Filteri({ lokacije, filteri, postavi, ponisti, ukljuceni, broj }) {
   const ukljucenihDodatnih = DODATNI.filter((k) => filteri[k]).length;
   const [otvoreno, postaviOtvoreno] = useState(ukljucenihDodatnih > 0);
@@ -24,13 +36,14 @@ export default function Filteri({ lokacije, filteri, postavi, ponisti, ukljuceni
 
   return (
     <form className="pretraga" role="search" onSubmit={(e) => e.preventDefault()}>
-      <div className="pretraga-unos">
-        <input type="search" aria-label="Voda, mesto ili riba" value={filteri.q} placeholder="Voda, mesto ili riba"
-          autoComplete="off" onChange={(e) => postavi("q", e.target.value)} />
+      <div className="pretraga-vrh">
+        <h1>Gde se peca</h1>
         <p className="broj" role="status">{broj}</p>
       </div>
+      <input type="search" aria-label="Voda, mesto ili riba" value={filteri.q} placeholder="Voda, mesto ili riba"
+        autoComplete="off" onChange={(e) => postavi("q", e.target.value)} />
+      <TipVode tipovi={razlicite(lokacije.map((l) => l.tip_vode))} {...polje("voda")} />
       <div className="filteri">
-        <Izbor naziv="Tip vode" svi="Sve vode" opcije={razlicite(lokacije.map((l) => l.tip_vode))} {...polje("voda")} />
         <Izbor naziv="Riba" svi="Sve ribe" opcije={razlicite(lokacije.flatMap((l) => l.ciljne_ribe))} {...polje("riba")} />
         <button type="button" className="sekundarno" aria-expanded={otvoreno} aria-controls="dodatni-filteri"
           onClick={() => postaviOtvoreno(!otvoreno)}>

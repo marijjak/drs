@@ -5,6 +5,7 @@ import Filteri from "../components/Filteri";
 import KartaReka from "../components/KartaReka";
 import Ocena from "../components/Ocena";
 import Sifra from "../components/Sifra";
+import { IsecakKarte } from "../components/Vode";
 import { useAuth } from "../context/AuthContext";
 import { opisVode, polje } from "../utils/karta";
 import { PRAZNI_FILTERI, brojLokacija, filtriraj, velikoSlovo } from "../utils/pretraga";
@@ -19,17 +20,18 @@ function Red({ lokacija: l, aktivna, izabrana, naPrelaz, naIzbor }) {
       onFocus={() => naPrelaz(l.id)}
       onBlur={() => naPrelaz(null)}
     >
-      <Sifra polje={polje(l.latitude, l.longitude)} />
+      {l.slika
+        ? <img className="red-slika" src={urlSlikeLokacije(l.slika)} alt="" />
+        : <IsecakKarte lokacija={l} className="red-slika" />}
       <div>
         <h2><button type="button" aria-expanded={izabrana} onClick={() => naIzbor(l.id)}>{l.naziv}</button></h2>
-        <p className="red-voda">{opisVode(l)}</p>
+        <p className="red-voda"><Sifra polje={polje(l.latitude, l.longitude)} /> {opisVode(l)}</p>
         <p className="red-uslovi">
           <span><span className="samo-citac">Riba: </span>{velikoSlovo(l.ciljne_ribe.join(", "))}</span>
-          <span><span className="samo-citac">Najbolje vreme: </span>{velikoSlovo(l.sezona)} · {l.doba_dana}</span>
+          <span><span className="samo-citac">Najbolje vreme: </span>{velikoSlovo(l.sezona)}, {l.doba_dana}</span>
           <Ocena prosek={l.prosecna_ocena} broj={l.broj_ocena} />
         </p>
       </div>
-      {l.slika && <img className="red-slika" src={urlSlikeLokacije(l.slika)} alt="" />}
     </li>
   );
 }
@@ -86,7 +88,6 @@ export default function Lokacije() {
   return (
     <div className="atlas">
       <title>Ribolovne lokacije</title>
-      <h1 className="samo-citac">Ribolovna mesta na karti vodotokova</h1>
       <KartaReka lokacije={prikazane} aktivna={aktivna} izabrana={izabranaLokacija} naPrelaz={postaviPrelaz} naIzbor={izaberiNaKarti} linkDo={linkDo} />
       <section className="indeks" aria-label="Indeks lokacija">
         <Filteri lokacije={lokacije || []} filteri={filteri} postavi={postavi} ukljuceni={ukljuceni}
