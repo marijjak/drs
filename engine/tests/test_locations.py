@@ -162,3 +162,22 @@ def test_javna_lista_i_detalj(client, lokacija, prijava):
 
 def test_detalj_nepostojece_lokacije(client):
     assert client.get(URL + "/999").status_code == 404
+
+
+def test_izmene_lokacije_brisu_obe_liste(client, prijava, napravi_korisnika):
+    from extensions import uzmi_redis
+
+    prijava(napravi_korisnika("autor"))
+    redis = uzmi_redis()
+    kljucevi = {"popular_locations": "[]", "top_authors": "[]"}
+    redis.mset(kljucevi)
+    odgovor = dodaj(client, PODACI)
+    assert odgovor.status_code == 201
+    assert redis.exists(*kljucevi) == 0
+    url = URL + "/" + str(odgovor.json["id"])
+    redis.mset(kljucevi)
+    assert client.put(url, json=dict(PODACI, naziv="Tisa")).status_code == 200
+    assert redis.exists(*kljucevi) == 0
+    redis.mset(kljucevi)
+    assert client.delete(url).status_code == 204
+    assert redis.exists(*kljucevi) == 0

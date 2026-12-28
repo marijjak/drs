@@ -15,7 +15,7 @@ def test_drugi_poziv_cita_kes_i_istek_vraca_na_bazu(app, podaci):
     assert 598 <= redis.ttl(POPULARNE) <= 600
     assert iz_kesa(POPULARNE, ucitaj) == podaci
     ucitaj.assert_called_once_with()
-    redis.expire(POPULARNE, 0)
+    redis.expireat(POPULARNE, 1)
     assert iz_kesa(POPULARNE, ucitaj) == podaci
     assert ucitaj.call_count == 2
 
