@@ -28,7 +28,7 @@ export function CrtezVoda() {
 }
 
 /** Mali isečak karte oko lokacije, za lokacije koje nemaju sliku. */
-export function IsecakKarte({ lokacija, className, sirina = 24 }) {
+export function IsecakKarte({ lokacija, className = "", sirina = 24 }) {
   const { x, y } = tacka(lokacija.latitude, lokacija.longitude);
   return (
     <svg className={`isecak ${className}`} viewBox={`${x - sirina / 2} ${y - sirina / 2} ${sirina} ${sirina}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { urlSlikeLokacije } from "../api/lokacije";
 import { MESTA } from "../podaci/mesta";
 import vode from "../podaci/vode.json";
-import { KOLONE, REDOVI, SIRINA, VISINA, opisVode, polje, tacka } from "../utils/karta";
+import { KOLONE, REDOVI, SIRINA, VISINA, oblikVode, opisVode, polje, tacka } from "../utils/karta";
 import { velikoSlovo } from "../utils/pretraga";
 import Sifra from "./Sifra";
 import { CrtezVoda, IsecakKarte } from "./Vode";
@@ -10,6 +10,15 @@ import { CrtezVoda, IsecakKarte } from "./Vode";
 const procenat = (deo, celina) => `${(deo / celina) * 100}%`;
 const SIRINA_POLJA = SIRINA / KOLONE.length;
 const VISINA_POLJA = VISINA / REDOVI.length;
+
+const KRUG = "M24 54C20 46 7 36 7 22a17 17 0 0 1 34 0c0 14-13 24-17 32z";
+const GLAVE = {
+  reka: KRUG,
+  jezero: "M24 54l-6-14h-7a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5h26a5 5 0 0 1 5 5v25a5 5 0 0 1-5 5h-7z",
+  kanal: "M24 54L4 25a5 5 0 0 1 .5-6L20.5 3.5a5 5 0 0 1 7 0L43.5 19a5 5 0 0 1 .5 6z",
+  ostalo: KRUG,
+};
+const LEGENDA = [["reka", "Reka"], ["jezero", "Stajaća voda"], ["kanal", "Kanal"], ["ostalo", "Ostale vode"]];
 
 function Mreza({ aktivnoPolje }) {
   return (
@@ -59,6 +68,26 @@ function Podloga({ aktivnoPolje }) {
   );
 }
 
+function Igla({ oblik }) {
+  return (
+    <svg className={`igla ${oblik}`} viewBox="0 0 48 56" aria-hidden="true">
+      <path className="igla-glava" d={GLAVE[oblik]} />
+      <path className="riba" d="M13 22c2.7-4 5.9-5.7 9.3-5.7 2.5 0 4.4 1.3 5.8 3.2L33 16.8v10.4l-4.9-2.7c-1.4 1.9-3.3 3.2-5.8 3.2-3.4 0-6.6-1.7-9.3-5.7z" />
+    </svg>
+  );
+}
+
+function Legenda({ lokacije }) {
+  const oblici = new Set(lokacije.map((l) => oblikVode(l.tip_vode)));
+  return (
+    <ul className="karta-legenda" aria-label="Oznake prema tipu vode">
+      {LEGENDA.filter(([oblik]) => oblici.has(oblik)).map(([oblik, naziv]) => (
+        <li key={oblik}><Igla oblik={oblik} />{naziv}</li>
+      ))}
+    </ul>
+  );
+}
+
 function Oznaka({ lokacija: l, aktivna, naPrelaz, naIzbor }) {
   const { x, y } = tacka(l.latitude, l.longitude);
   return (
@@ -75,10 +104,7 @@ function Oznaka({ lokacija: l, aktivna, naPrelaz, naIzbor }) {
       onFocus={() => naPrelaz(l.id)}
       onBlur={() => naPrelaz(null)}
     >
-      <svg viewBox="0 0 48 56" aria-hidden="true">
-        <path className="igla" d="M24 54C20 46 7 36 7 22a17 17 0 0 1 34 0c0 14-13 24-17 32z" />
-        <path className="riba" d="M13 22c2.7-4 5.9-5.7 9.3-5.7 2.5 0 4.4 1.3 5.8 3.2L33 16.8v10.4l-4.9-2.7c-1.4 1.9-3.3 3.2-5.8 3.2-3.4 0-6.6-1.7-9.3-5.7z" />
-      </svg>
+      <Igla oblik={oblikVode(l.tip_vode)} />
     </button>
   );
 }
@@ -120,6 +146,7 @@ export default function KartaReka({ lokacije, aktivna, izabrana, naPrelaz, naIzb
           <Oznaka key={l.id} lokacija={l} aktivna={l.id === aktivna} naPrelaz={naPrelaz} naIzbor={naIzbor} />
         ))}
       </div>
+      <Legenda lokacije={naKarti} />
       {izabrana && <Pregled lokacija={izabrana} linkDo={linkDo} />}
       <figcaption>
         {van > 0 && `${van} van okvira karte. `}

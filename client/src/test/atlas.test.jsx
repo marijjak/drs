@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
 import { posaljiZahtev } from "../api/klijent";
 import { AuthProvider } from "../context/AuthContext";
-import { opisVode, polje } from "../utils/karta";
+import { oblikVode, opisVode, polje } from "../utils/karta";
 import { PRAZNI_FILTERI, brojLokacija, filtriraj, koraci } from "../utils/pretraga";
 
 vi.mock("../api/klijent", async (original) => ({ ...(await original()), posaljiZahtev: vi.fn() }));
@@ -120,6 +120,24 @@ it("ista oznaka polja stoji na karti, u listi i u pregledu", async () => {
   expect(document.querySelector(".pregled .sifra")).toHaveTextContent("Polje B2");
   expect(document.querySelector(".karta-kolone .aktivno")).toHaveTextContent("B");
   expect(document.querySelector(".karta-redovi .aktivno")).toHaveTextContent("2");
+});
+
+it.each([
+  ["reka", "reka"], ["potok", "reka"], ["Jezero", "jezero"], ["šljunčara", "jezero"], ["bara", "jezero"], ["ribnjak", "jezero"],
+  ["kanal", "kanal"], ["more", "ostalo"], ["ostalo", "ostalo"],
+])("tip vode %j dobija oznaku %s", (tip, oblik) => {
+  expect(oblikVode(tip)).toBe(oblik);
+});
+
+it("oznaka na karti pokazuje tip vode, a legenda samo tipove koji su na karti", async () => {
+  posaljiZahtev.mockImplementation(async () => ({ lokacije: [TISA, KANAL, MORE] }));
+  prikazi();
+  await screen.findByText("3 lokacije");
+  const igla = (naziv) => screen.getByRole("button", { name: naziv }).querySelector("svg");
+  expect(igla("Tisa kod Titela, polje B2")).toHaveClass("reka");
+  expect(igla(`${KANAL.naziv}, polje ${polje(KANAL.latitude, KANAL.longitude)}`)).toHaveClass("kanal");
+  const legenda = screen.getByRole("list", { name: "Oznake prema tipu vode" });
+  expect(within(legenda).getAllByRole("listitem").map((s) => s.textContent)).toEqual(["Reka", "Kanal"]);
 });
 
 it("dugme za tip vode filtrira listu, a Sve vode ga poništava", async () => {

@@ -208,9 +208,20 @@ main > .atlas {
 .oznaka:hover:not(:disabled) { background: none; }
 .oznaka.aktivna { z-index: 3; transform: scale(1.25); }
 .oznaka svg { display: block; width: 100%; height: 100%; }
-.igla { fill: var(--voda-tamna); stroke: var(--podloga); stroke-width: 2.5; }
+.igla-glava { fill: var(--voda-tamna); stroke: var(--podloga); stroke-width: 2.5; }
 .riba { fill: var(--podloga); }
-.oznaka.aktivna .igla { fill: var(--zuto); }
+.igla.jezero .igla-glava { fill: var(--uspeh); }
+.igla.kanal .igla-glava { fill: #e3cda4; }
+.igla.ostalo .igla-glava { fill: var(--podloga); stroke: var(--tekst); }
+.igla.ostalo .riba { fill: var(--tekst); }
+.oznaka.aktivna .igla-glava { fill: var(--zuto); stroke: var(--podloga); }
+.oznaka.aktivna .riba { fill: var(--podloga); }
+.karta-legenda {
+  position: absolute; right: 16px; bottom: 32px; max-width: calc(100% - 368px); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px;
+  margin: 0; padding: 0; list-style: none; font-size: 0.875rem; text-shadow: 0 0 4px var(--papir), 0 0 4px var(--papir);
+}
+.karta-legenda li { display: flex; align-items: center; gap: 6px; }
+.karta-legenda svg { width: 20px; height: 23px; }
 
 .isecak { background: #142d3e; }
 .isecak circle { fill: var(--zuto); stroke: var(--podloga); stroke-width: 0.6; }
@@ -452,6 +463,7 @@ main > .admin { max-width: 1200px; }
   .karta::before { content: ""; display: block; height: var(--visina); }
   .karta-okvir > svg { clip-path: inset(-40px); }
   .karta figcaption { top: calc(var(--visina) - 22px); right: auto; bottom: auto; left: 12px; }
+  .karta-legenda { position: static; max-width: none; justify-content: flex-start; padding: 12px 16px 16px; }
   .pregled { position: static; width: auto; margin: 0 16px 16px; }
   .nalog-sadrzaj { flex-direction: column; justify-content: flex-start; max-width: 640px; }
   .nalog header { flex: none; }

@@ -67,6 +67,21 @@ it("na pregledu su samo zahtevi koji čekaju odluku", async () => {
   expect(within(zahtevi).getByRole("link", { name: "Svi zahtevi" })).toHaveAttribute("href", "/admin/zahtevi");
 });
 
+it("greška kod zahteva ne sakriva statistiku", async () => {
+  odgovori["GET /api/admin/role-requests"] = { greska: "Zahtevi trenutno nisu dostupni." };
+  await prikazi();
+  expect(screen.getByText("Ukupno korisnika").nextSibling).toHaveTextContent("5");
+  expect(screen.getByRole("alert")).toHaveTextContent("Zahtevi trenutno nisu dostupni.");
+  expect(screen.queryByText("Nema zahteva koji čekaju odluku.")).not.toBeInTheDocument();
+});
+
+it("greška kod statistike ne sakriva zahteve", async () => {
+  odgovori["GET /api/admin/stats"] = { greska: "Statistika trenutno nije dostupna." };
+  await prikazi();
+  expect(screen.getByRole("alert")).toHaveTextContent("Statistika trenutno nije dostupna.");
+  expect(screen.getByText("Mika Mikić")).toBeInTheDocument();
+});
+
 it("ne prikazuje pregled korisniku koji nije admin", async () => {
   await prikazi("autor");
   expect(screen.getByRole("heading", { name: "Nemate pristup" })).toBeInTheDocument();

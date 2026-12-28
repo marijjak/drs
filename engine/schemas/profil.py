@@ -1,6 +1,6 @@
 from datetime import date
 
-from marshmallow import Schema, ValidationError, fields, validate, validates
+from marshmallow import Schema, ValidationError, fields, pre_load, validate, validates
 
 # Polja su ista kao pri registraciji (specifikacija).
 POLOVI = ["muski", "zenski"]
@@ -22,6 +22,16 @@ class ProfilSchema(Schema):
     drzava = _obavezan_tekst(60)
     ulica = _obavezan_tekst(100)
     broj = _obavezan_tekst(10)
+
+    @pre_load
+    def ukloni_razmake(self, data, **kwargs):
+        # Lozinka, koju dodaje registracija, čuva se tačno kako je uneta.
+        if not isinstance(data, dict):
+            return data
+        return {
+            polje: vrednost.strip() if isinstance(vrednost, str) and polje != "lozinka" else vrednost
+            for polje, vrednost in data.items()
+        }
 
     @validates("datum_rodjenja")
     def proveri_datum(self, vrednost, **kwargs):

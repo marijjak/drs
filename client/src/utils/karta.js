@@ -38,6 +38,16 @@ export function opisPolozaja(lat, lon) {
   return mesto.km < 1.5 ? `kod ${mesto.genitiv}` : `${Math.round(mesto.km)} km od ${mesto.genitiv}`;
 }
 
+const OBLICI_VODE = {
+  reka: "reka", potok: "reka",
+  jezero: "jezero", šljunčara: "jezero", bara: "jezero", ribnjak: "jezero",
+  kanal: "kanal",
+};
+
+export function oblikVode(tip) {
+  return OBLICI_VODE[tip.toLowerCase()] || "ostalo";
+}
+
 export function opisVode({ tip_vode: tip, latitude, longitude }) {
   const polozaj = opisPolozaja(latitude, longitude);
   const veza = !polozaj ? "" : polozaj.startsWith("kod") ? " " : ", ";
