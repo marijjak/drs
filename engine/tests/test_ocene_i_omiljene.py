@@ -172,3 +172,46 @@ def test_brisanje_korisnika_brise_njegove_ocene_i_omiljene(client, url, ribolova
     assert client.delete(f"/api/admin/users/{ribolovac.id}").status_code == 204
     detalj = client.get(url).json
     assert (detalj["prosecna_ocena"], detalj["broj_omiljenih"]) == (None, 0)
+
+
+def test_ocene_i_omiljene_osvezavaju_obe_liste(client, url, ribolovac):
+    from extensions import uzmi_redis
+
+    redis = uzmi_redis()
+
+    def liste():
+        lokacije = client.get(URL + "/popular").json["lokacije"]
+        autori = client.get("/api/authors/top").json["autori"]
+        for kljuc in ("popular_locations", "top_authors"):
+            assert 598 <= redis.ttl(kljuc) <= 600
+        return lokacije, autori
+
+    assert liste() == ([], [])
+    for ocena in (3, 5):
+        assert client.post(url + "/rating", json={"ocena": ocena}).status_code == 200
+        assert redis.exists("popular_locations", "top_authors") == 0
+        lokacije, autori = liste()
+        assert lokacije[0]["prosecna_ocena"] == autori[0]["prosecna_ocena"] == ocena
+        assert lokacije[0]["autor_id"] == autori[0]["id"]
+        assert lokacije[0]["broj_ocena"] == 1
+    for metoda, broj in [(client.post, 1), (client.delete, 0)]:
+        assert metoda(url + "/favorite").status_code == 200
+        assert redis.exists("popular_locations", "top_authors") == 0
+        assert liste()[0][0]["broj_omiljenih"] == broj
+
+
+def test_poredak_popularnih(client, napravi_lokaciju, napravi_korisnika):
+    prva = napravi_lokaciju("Tisa")
+    druga = napravi_lokaciju("Dunav")
+    treca = napravi_lokaciju("Sava")
+    for _ in range(2):
+        korisnik = napravi_korisnika()
+        for lokacija in (prva, druga):
+            db.session.add(Rating(user_id=korisnik.id, location_id=lokacija.id, ocena=4))
+        for lokacija in (druga, treca):
+            db.session.add(Favorite(user_id=korisnik.id, location_id=lokacija.id))
+        db.session.commit()
+    lista = client.get(URL + "/popular").json["lokacije"]
+    assert [l["naziv"] for l in lista] == ["Dunav", "Tisa", "Sava"]
+    assert lista[0]["broj_ocena"] == lista[0]["broj_omiljenih"] == 2
+    assert lista[2]["prosecna_ocena"] is None

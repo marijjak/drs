@@ -8,6 +8,7 @@ import auth_veza
 from extensions import db
 from models.role_request import RoleRequest
 from schemas.profil import ProfilSchema
+from services.cache import invalidate_location_caches
 from services.forma import ucitaj_sliku
 from services.korisnici import korisnik_u_dict
 from services.slike import obrisi_slike
@@ -33,6 +34,7 @@ def izmeni_profil():
     except ValidationError as e:
         return jsonify({"greske": e.messages}), 400
 
+    ime = (korisnik.ime, korisnik.prezime)
     for polje, vrednost in podaci.items():
         setattr(korisnik, polje, vrednost)
     try:
@@ -41,6 +43,8 @@ def izmeni_profil():
         # Email je jedino jedinstveno polje profila.
         db.session.rollback()
         return jsonify({"greske": {"email": ["Ovaj email već koristi drugi korisnik."]}}), 409
+    if ime != (korisnik.ime, korisnik.prezime):
+        invalidate_location_caches()
     return jsonify(korisnik_u_dict(korisnik))
 
 
