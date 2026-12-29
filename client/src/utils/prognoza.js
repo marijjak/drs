@@ -11,13 +11,18 @@ export function pravacVetra(stepeni) {
   return { oznaka, naziv };
 }
 
-// Najveći kod u grupi (WMO kodovi koje šalje Open-Meteo) i njen opis.
+// Najveći kod u grupi (WMO kodovi koje šalje Open-Meteo), njen opis i crtež.
 const VREME = [
-  [0, "Vedro"], [2, "Delimično oblačno"], [3, "Oblačno"], [48, "Magla"], [57, "Rosulja"],
-  [67, "Kiša"], [77, "Sneg"], [82, "Pljuskovi"], [86, "Snežni pljuskovi"], [99, "Grmljavina"],
+  [0, "Vedro", "vedro"], [2, "Delimično oblačno", "promenljivo"], [3, "Oblačno", "oblacno"], [48, "Magla", "magla"],
+  [57, "Rosulja", "kisa"], [67, "Kiša", "kisa"], [77, "Sneg", "sneg"], [82, "Pljuskovi", "kisa"],
+  [86, "Snežni pljuskovi", "sneg"], [99, "Grmljavina", "grmljavina"],
 ];
 
-export const opisVremena = (kod) => VREME.find(([najvise]) => kod <= najvise)?.[1] ?? "";
+const vremeZaKod = (kod) => VREME.find(([najvise]) => kod <= najvise) ?? [];
+
+export const opisVremena = (kod) => vremeZaKod(kod)[1] ?? "";
+
+export const grupaVremena = (kod) => vremeZaKod(kod)[2];
 
 const kaoDatum = (datum, opcije) => new Date(datum).toLocaleDateString("sr-Latn-RS", { ...opcije, timeZone: "UTC" });
 

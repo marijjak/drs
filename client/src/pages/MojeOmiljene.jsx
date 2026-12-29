@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { omiljeneLokacije, ukloniOmiljenu, urlSlikeLokacije } from "../api/lokacije";
-import Ocena from "../components/Ocena";
-import { opisVode } from "../utils/karta";
-import { velikoSlovo } from "../utils/pretraga";
+import { omiljeneLokacije, ukloniOmiljenu } from "../api/lokacije";
+import OmiljenaLokacija from "../components/OmiljenaLokacija";
+import PraznaStrana from "../components/PraznaStrana";
+import { CrtezVoda } from "../components/Vode";
+import ZaglavljeStrane from "../components/ZaglavljeStrane";
+import jezero from "../slike/jezero.jpg";
 import { useAkcija } from "../utils/useAkcija";
 
 export default function MojeOmiljene() {
@@ -24,29 +26,25 @@ export default function MojeOmiljene() {
   }, "Lokacija nije uklonjena.");
 
   return (
-    <section className="kartica lokacije">
+    <div className="strana">
       <title>Moje omiljene | Ribolovne lokacije</title>
-      <h1>Moje omiljene</h1>
-      {greska && <p role="alert" className="greska">{greska}</p>}
-      {!lista && !greska && <p>Učitavanje…</p>}
-      {lista?.length === 0 && (
-        <p>Još nemate omiljenih lokacija. <Link to="/">Pogledajte sve lokacije</Link></p>
-      )}
-      {lista?.map((l) => (
-        <article key={l.id}>
-          {l.slika && <img src={urlSlikeLokacije(l.slika)} alt={l.naziv} />}
-          <h2><Link to={`/lokacije/${l.id}`} state={{ povratak: "/omiljene" }}>{l.naziv}</Link></h2>
-          <p className="pomoc">{opisVode(l)}</p>
-          <p>{velikoSlovo(l.ciljne_ribe.join(", "))}</p>
-          <p><Ocena prosek={l.prosecna_ocena} broj={l.broj_ocena} /></p>
-          <div className="akcije">
-            <button type="button" className="sekundarno" disabled={zauzeto} aria-label={`Ukloni iz omiljenih: ${l.naziv}`}
-              onClick={() => ukloni(l.id)}>
-              Ukloni iz omiljenih
-            </button>
-          </div>
-        </article>
-      ))}
-    </section>
+      <CrtezVoda />
+      <ZaglavljeStrane slika={jezero} naslov="Moje omiljene" opis="Mesta na koja se vraćate." />
+      <div className="strana-sadrzaj">
+        {greska && <p role="alert" className="greska">{greska}</p>}
+        {!lista && !greska && <p>Učitavanje…</p>}
+        {lista?.length === 0 && (
+          <PraznaStrana ikona="srce" naslov="Još nemate omiljenih lokacija"
+            opis="Na strani lokacije kliknite „Dodaj u omiljene“ i ona će vas čekati ovde.">
+            <Link className="dugme" to="/">Pogledajte sve lokacije</Link>
+          </PraznaStrana>
+        )}
+        {lista?.length > 0 && (
+          <ul className="omiljene">
+            {lista.map((l) => <OmiljenaLokacija key={l.id} lokacija={l} zauzeto={zauzeto} naUklanjanje={ukloni} />)}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }

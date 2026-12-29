@@ -167,6 +167,16 @@ it("greška servera se prikazuje ispod polja, a unos ostaje", async () => {
   expect(screen.getByLabelText("Vrsta ribe")).toHaveValue("xyz");
 });
 
+it("Moji ulovi: brojevi iznad liste", async () => {
+  odgovori["GET /api/users/me/catches"] = { ulovi: [SARAN, { ...SOM, location_id: 2 }, { ...SARAN, id: 3 }] };
+  prikazi("/moji-ulovi");
+  const broj = async (naziv) => (await screen.findByText(naziv)).nextElementSibling;
+  expect(await broj("Zabeleženi ulovi")).toHaveTextContent(/^3$/);
+  expect(await broj("Najveći ulov")).toHaveTextContent("18,4 kgsom");
+  expect(await broj("Najčešća vrsta")).toHaveTextContent("Šaran");
+  expect(await broj("Mesta sa ulovom")).toHaveTextContent(/^2$/);
+});
+
 it("Moji ulovi: izmena svog ulova", async () => {
   odgovori["PUT /api/catches/2"] = { ...SARAN, tezina_kg: 5 };
   const osoba = prikazi("/moji-ulovi");
@@ -179,7 +189,7 @@ it("Moji ulovi: izmena svog ulova", async () => {
   odgovori["GET /api/users/me/catches"] = { ulovi: [{ ...SARAN, tezina_kg: 5 }] };
   await osoba.click(within(forma).getByRole("button", { name: "Sačuvaj ulov" }));
 
-  expect(await screen.findByText("5 kg · 62,5 cm")).toBeInTheDocument();
+  expect(await within(await screen.findByRole("listitem")).findByText("5 kg")).toBeInTheDocument();
   expect(slanja("PUT")).toEqual([
     ["PUT", "/api/catches/2", { vrsta: "šaran", tezina_kg: 5, duzina_cm: 62.5, datum: "2026-06-14" }],
   ]);

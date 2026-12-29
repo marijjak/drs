@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { posaljiZahtev } from "../api/klijent";
 import Prognoza from "../components/Prognoza";
-import { nazivDana, opisVremena, pravacVetra } from "../utils/prognoza";
+import { grupaVremena, nazivDana, opisVremena, pravacVetra } from "../utils/prognoza";
 
 vi.mock("../api/klijent", () => ({ posaljiZahtev: vi.fn(), API_URL: "" }));
 
@@ -50,6 +50,12 @@ it("prikazuje ocenu, kategoriju, preporuku i vreme za svaki dan", async () => {
   }
   expect(drugi).toHaveTextContent("Umereni uslovi");
   expect(treci).toHaveTextContent("Nepovoljni uslovi");
+});
+
+it("crtež vremena prati kod iz prognoze", () => {
+  expect([0, 2, 3, 45, 51, 61, 71, 80, 85, 95].map(grupaVremena)).toEqual([
+    "vedro", "promenljivo", "oblacno", "magla", "kisa", "kisa", "sneg", "kisa", "sneg", "grmljavina",
+  ]);
 });
 
 it("dok se ocene računaju pita ponovo na 2 sekunde", async () => {

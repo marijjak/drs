@@ -3,6 +3,7 @@ import { dodajOmiljenu, oceniLokaciju, ukloniOmiljenu } from "../api/lokacije";
 import { pratiLokaciju, prestaniDaPratis } from "../api/pracenje";
 import { useAuth } from "../context/AuthContext";
 import { useAkcija } from "../utils/useAkcija";
+import Ikona from "./Ikona";
 import Ocena from "./Ocena";
 import Zvezde from "./Zvezde";
 
@@ -32,14 +33,14 @@ export default function OcenaIOmiljena({ lokacija: l, naPromenu }) {
           ) : (
             <Zvezde ocena={l.moja_ocena} zauzeto={zauzeto} naOcenu={(n) => posalji(() => oceniLokaciju(l.id, n))} />
           )}
-          <button type="button" className="sekundarno" disabled={zauzeto} aria-pressed={Boolean(l.omiljena)}
+          <button type="button" className="sekundarno sa-ikonom" disabled={zauzeto} aria-pressed={Boolean(l.omiljena)}
             onClick={() => posalji(() => (l.omiljena ? ukloniOmiljenu(l.id) : dodajOmiljenu(l.id)))}>
-            <span aria-hidden="true">{l.omiljena ? "♥" : "♡"} </span>{l.omiljena ? "U omiljenima" : "Dodaj u omiljene"}
+            <Ikona oblik="srce" />{l.omiljena ? "U omiljenima" : "Dodaj u omiljene"}
           </button>
-          <button type="button" className="sekundarno" disabled={zauzeto} aria-pressed={Boolean(l.prati)}
+          <button type="button" className="sekundarno sa-ikonom" disabled={zauzeto} aria-pressed={Boolean(l.prati)}
             title="Dobijate obaveštenje kad neko ovde zabeleži ulov"
             onClick={() => posalji(() => (l.prati ? prestaniDaPratis(l.id) : pratiLokaciju(l.id)))}>
-            {l.prati ? "Pratite" : "Prati"}
+            <Ikona oblik="zvono" />{l.prati ? "Pratite" : "Prati"}
           </button>
         </div>
       )}

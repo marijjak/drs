@@ -1,6 +1,7 @@
 import { ispisiBroj } from "../utils/broj";
 import { velikoSlovo } from "../utils/pretraga";
 import { kratakDatum, nazivDana, opisVremena, pravacVetra } from "../utils/prognoza";
+import IkonaVremena from "./IkonaVremena";
 
 const KATEGORIJE = { povoljni: "Povoljni uslovi", umereni: "Umereni uslovi", nepovoljni: "Nepovoljni uslovi" };
 
@@ -9,7 +10,10 @@ export default function DanPrognoze({ dan: d }) {
   const naziv = velikoSlovo(nazivDana(d.datum));
   return (
     <li className={`dan ${d.kategorija}`}>
-      <h3>{naziv} <span>{kratakDatum(d.datum)}</span></h3>
+      <div className="dan-vrh">
+        <h3>{naziv} <span>{kratakDatum(d.datum)}</span></h3>
+        <IkonaVremena kod={d.kod_vremena} />
+      </div>
       <p className="dan-ocena"><strong>{d.ocena}</strong> <span>od 100</span></p>
       <div className="dan-skala" aria-hidden="true"><span style={{ width: `${d.ocena}%` }} /></div>
       <p className="dan-kategorija">{KATEGORIJE[d.kategorija]}</p>

@@ -42,6 +42,8 @@ const ispisi = (broj) => ispisiBroj(broj, 3);
 
 export const tezina = (ulov) => `${ispisi(ulov.tezina_kg)} kg`;
 
+export const duzina = (ulov) => `${ispisi(ulov.duzina_cm)} cm`;
+
 export const mere = (ulov) => `${tezina(ulov)} · ${ispisi(ulov.duzina_cm)} cm`;
 
 export const najveciUlov = (ulovi) =>
