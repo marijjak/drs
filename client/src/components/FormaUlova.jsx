@@ -39,6 +39,7 @@ export default function FormaUlova({ idLokacije, ulov, naSacuvan, naOtkazi }) {
 
   return (
     <form className="forma-ulova" noValidate onSubmit={sacuvaj} aria-label={ulov ? "Izmena ulova" : "Nov ulov"}>
+      <h3>{ulov ? "Izmena ulova" : "Nov ulov"}</h3>
       {greska && <p className="greska" role="alert">{greska}</p>}
       <div className="mreza">
         <Polje naziv="Vrsta ribe" name="vrsta" required maxLength={80} greska={greske.vrsta} defaultValue={ulov?.vrsta} />

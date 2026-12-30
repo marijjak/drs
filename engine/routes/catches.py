@@ -2,16 +2,17 @@
 
 from functools import wraps
 
-from flask import Blueprint, current_app, request
+from flask import Blueprint, current_app
 from marshmallow import ValidationError
-from sqlalchemy.orm import joinedload
 
 import auth_veza
 from extensions import db
 from models.catch import Catch
-from models.location import Location
+from routes.provere import postojeca_lokacija
 from schemas.catch import CatchSchema
+from services.dnevnik import ulovi_od_najnovijeg
 from services.forma import procitaj_podatke, ucitaj_sliku
+from services.pracenje import javi_pratiocima
 from services.slike import obrisi_slike
 from services.zahtevi_uloga import ULOGA_AUTOR, ULOGA_RIBOLOVAC
 
@@ -42,13 +43,13 @@ def moj_ulov(f):
 
 @catches_bp.post("/locations/<int:id>/catches")
 @auth_veza.role_required(ULOGA_RIBOLOVAC, ULOGA_AUTOR)
-def dodaj(id):
-    if db.session.get(Location, id) is None:
-        return {"greska": "Lokacija ne postoji."}, 404
-    ulov = Catch(user_id=auth_veza.trenutni_korisnik().id, location_id=id, **sema.load(procitaj_podatke()))
+@postojeca_lokacija
+def dodaj(lokacija):
+    ulov = Catch(user_id=auth_veza.trenutni_korisnik().id, location_id=lokacija.id, **sema.load(procitaj_podatke()))
     ulov.slika = ucitaj_sliku()
     db.session.add(ulov)
     db.session.commit()
+    javi_pratiocima(ulov)
     return ulov.to_dict(), 201
 
 
@@ -81,9 +82,5 @@ def obrisi(ulov):
 @auth_veza.login_required
 def moji_ulovi():
     """Ulovi prijavljenog korisnika, najnoviji su prvi."""
-    upit = (
-        Catch.query.filter_by(user_id=auth_veza.trenutni_korisnik().id)
-        .options(joinedload(Catch.korisnik), joinedload(Catch.lokacija))
-        .order_by(Catch.datum.desc(), Catch.id.desc())
-    )
-    return {"ulovi": [u.to_dict() for u in upit]}
+    ulovi = ulovi_od_najnovijeg(user_id=auth_veza.trenutni_korisnik().id)
+    return {"ulovi": [u.to_dict() for u in ulovi]}

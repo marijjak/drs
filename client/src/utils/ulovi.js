@@ -1,3 +1,4 @@
+import { ispisiBroj } from "./broj";
 import { danas } from "./validacija";
 
 const MAX_SLIKA = 2 * 1024 * 1024;
@@ -37,9 +38,11 @@ export function proveriUlov({ vrsta, tezina_kg, duzina_cm, datum, slika }) {
   return Object.fromEntries(Object.entries(greske).filter(([, poruka]) => poruka));
 }
 
-const ispisi = (broj) => broj.toLocaleString("sr-Latn-RS", { maximumFractionDigits: 3 });
+const ispisi = (broj) => ispisiBroj(broj, 3);
 
 export const tezina = (ulov) => `${ispisi(ulov.tezina_kg)} kg`;
+
+export const duzina = (ulov) => `${ispisi(ulov.duzina_cm)} cm`;
 
 export const mere = (ulov) => `${tezina(ulov)} · ${ispisi(ulov.duzina_cm)} cm`;
 

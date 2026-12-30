@@ -1,15 +1,15 @@
 # Omiljene lokacije (Gordana).
 
 from flask import Blueprint
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 
 import auth_veza
-from extensions import db
 from models.favorite import Favorite
 from models.location import Location
-from routes.locations import sa_autorom
+from routes.provere import postojeca_lokacija
 from services.cache import invalidate_location_caches
+from services.lokacije import sa_autorom
+from services.veze import dodaj_vezu, ukloni_vezu
 
 favorites_bp = Blueprint("favorites", __name__, url_prefix="/api")
 
@@ -23,31 +23,22 @@ def stanje(location_id, omiljena):
 
 @favorites_bp.post("/locations/<int:id>/favorite")
 @auth_veza.login_required
-def dodaj_u_omiljene(id):
-    user_id = auth_veza.trenutni_korisnik().id
-    if db.session.get(Location, id) is None:
-        return {"greska": "Lokacija ne postoji."}, 404
-    if Favorite.query.filter_by(user_id=user_id, location_id=id).first() is None:
-        db.session.add(Favorite(user_id=user_id, location_id=id))
-        try:
-            db.session.commit()
-        except IntegrityError:
-            # Dupli klik: prvi zahtev je već dodao lokaciju, pa nema šta da se menja.
-            db.session.rollback()
+@postojeca_lokacija
+def dodaj_u_omiljene(lokacija):
+    location_id = lokacija.id
+    if dodaj_vezu(Favorite, auth_veza.trenutni_korisnik().id, location_id):
         invalidate_location_caches()
-    return stanje(id, True)
+    return stanje(location_id, True)
 
 
 @favorites_bp.delete("/locations/<int:id>/favorite")
 @auth_veza.login_required
-def ukloni_iz_omiljenih(id):
-    user_id = auth_veza.trenutni_korisnik().id
-    if db.session.get(Location, id) is None:
-        return {"greska": "Lokacija ne postoji."}, 404
-    Favorite.query.filter_by(user_id=user_id, location_id=id).delete()
-    db.session.commit()
+@postojeca_lokacija
+def ukloni_iz_omiljenih(lokacija):
+    location_id = lokacija.id
+    ukloni_vezu(Favorite, auth_veza.trenutni_korisnik().id, location_id)
     invalidate_location_caches()
-    return stanje(id, False)
+    return stanje(location_id, False)
 
 
 @favorites_bp.get("/users/me/favorites")

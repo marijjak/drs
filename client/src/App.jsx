@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
+import Obavestenja from "./components/Obavestenja";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminKorisnici from "./pages/AdminKorisnici";
 import AdminPregled from "./pages/AdminPregled";
@@ -49,6 +50,7 @@ export default function App() {
           />
         </Routes>
       </main>
+      <Obavestenja />
     </>
   );
 }

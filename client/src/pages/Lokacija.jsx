@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { jednaLokacija, urlSlikeLokacije } from "../api/lokacije";
 import OcenaIOmiljena from "../components/OcenaIOmiljena";
+import Prognoza from "../components/Prognoza";
 import Sifra from "../components/Sifra";
 import UloviLokacije from "../components/UloviLokacije";
 import { useAuth } from "../context/AuthContext";
@@ -87,6 +88,8 @@ export default function Lokacija() {
         <Podatak naziv="Broj ribolovaca">{l.broj_ribolovaca}</Podatak>
         {dodatno.length > 0 && <Podatak naziv="Dobro je znati">{velikoSlovo(dodatno.join(", "))}</Podatak>}
       </dl>
+
+      <Prognoza idLokacije={l.id} />
 
       <div className="lokacija-sadrzaj">
         <div>

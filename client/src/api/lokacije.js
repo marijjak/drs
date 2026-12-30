@@ -11,6 +11,8 @@ export async function sveLokacije() {
 
 export const jednaLokacija = (id) => posaljiZahtev("GET", `/api/locations/${encodeURIComponent(id)}`);
 
+export const prognozaLokacije = (id) => posaljiZahtev("GET", `/api/locations/${id}/forecast`);
+
 export const oceniLokaciju = (id, ocena) => posaljiZahtev("POST", `/api/locations/${id}/rating`, { ocena });
 
 export const dodajOmiljenu = (id) => posaljiZahtev("POST", `/api/locations/${id}/favorite`);

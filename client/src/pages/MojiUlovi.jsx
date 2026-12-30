@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { mojiUlovi } from "../api/ulovi";
+import BrojeviUlova from "../components/BrojeviUlova";
 import ListaUlova from "../components/ListaUlova";
+import PraznaStrana from "../components/PraznaStrana";
+import ZaglavljeStrane from "../components/ZaglavljeStrane";
+import podVodom from "../slike/pod-vodom.jpg";
 
 export default function MojiUlovi() {
   const [ulovi, postaviUlove] = useState(null);
@@ -21,15 +25,25 @@ export default function MojiUlovi() {
   }, [ucitaj]);
 
   return (
-    <section className="kartica">
+    <div className="strana">
       <title>Moji ulovi | Ribolovne lokacije</title>
-      <h1>Moji ulovi</h1>
-      {greska && <p role="alert" className="greska">{greska}</p>}
-      {!ulovi && !greska && <p>Učitavanje…</p>}
-      {ulovi?.length === 0 && (
-        <p>Još nemate zabeleženih ulova. <Link to="/">Izaberite lokaciju</Link> i na njenoj stranici zabeležite ulov.</p>
-      )}
-      {ulovi?.length > 0 && <ListaUlova ulovi={ulovi} osvezi={ucitaj} saLokacijom />}
-    </section>
+      <ZaglavljeStrane slika={podVodom} naslov="Moji ulovi" opis="Vaš dnevnik sa vode, od najnovijeg ulova." />
+      <div className="strana-sadrzaj">
+        {greska && <p role="alert" className="greska">{greska}</p>}
+        {!ulovi && !greska && <p>Učitavanje…</p>}
+        {ulovi?.length === 0 && (
+          <PraznaStrana ikona="riba" naslov="Još nemate zabeleženih ulova"
+            opis="Izaberite lokaciju na kojoj ste pecali i na njenoj strani zabeležite ulov.">
+            <Link className="dugme" to="/">Izaberite lokaciju</Link>
+          </PraznaStrana>
+        )}
+        {ulovi?.length > 0 && (
+          <>
+            <BrojeviUlova ulovi={ulovi} />
+            <ListaUlova ulovi={ulovi} osvezi={ucitaj} saLokacijom />
+          </>
+        )}
+      </div>
+    </div>
   );
 }

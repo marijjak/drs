@@ -6,15 +6,11 @@ from sqlalchemy.orm import joinedload, selectinload
 
 import auth_veza
 from extensions import db
-from models.catch import Catch
-from models.favorite import Favorite
 from models.location import Location
-from models.rating import Rating
 from schemas.location import LocationSchema
 from services.cache import invalidate_location_caches
-from services.catches import rekordni_ulov
 from services.forma import procitaj_podatke, ucitaj_sliku
-from services.ratings import prosecna_ocena
+from services.lokacije import detalji_lokacije, sa_autorom
 from services.slike import obrisi_slike
 
 locations_bp = Blueprint("locations", __name__, url_prefix="/api/locations")
@@ -47,16 +43,6 @@ def sacuvaj(stare_slike=()):
     obrisi_slike(stare_slike, current_app.config["UPLOAD_FOLDER"])
 
 
-def sa_autorom(lokacija):
-    ocene = [o.ocena for o in lokacija.ocene]
-    return {
-        **lokacija.to_dict(),
-        "autor": f"{lokacija.autor.ime} {lokacija.autor.prezime}",
-        "prosecna_ocena": prosecna_ocena(ocene),
-        "broj_ocena": len(ocene),
-    }
-
-
 @locations_bp.get("")
 def sve():
     upit = Location.query.options(joinedload(Location.autor), selectinload(Location.ocene)).order_by(Location.naziv)
@@ -68,24 +54,8 @@ def jedna(id):
     lokacija = db.session.get(Location, id)
     if not lokacija:
         return {"greska": "Lokacija ne postoji."}, 404
-    podaci = sa_autorom(lokacija)
-    podaci["broj_omiljenih"] = Favorite.query.filter_by(location_id=id).count()
-    # Stranica je javna, pa neprijavljen korisnik nema svoju ocenu ni omiljene.
-    korisnik = auth_veza.trenutni_korisnik()
-    moja = korisnik and Rating.query.filter_by(user_id=korisnik.id, location_id=id).first()
-    omiljena = korisnik and Favorite.query.filter_by(user_id=korisnik.id, location_id=id).first()
-    podaci["moja_ocena"] = moja.ocena if moja else None
-    podaci["omiljena"] = bool(omiljena)
-    ulovi = (
-        Catch.query.filter_by(location_id=id)
-        .options(joinedload(Catch.korisnik), joinedload(Catch.lokacija))
-        .order_by(Catch.datum.desc(), Catch.id.desc())
-        .all()
-    )
-    rekord = rekordni_ulov(ulovi)
-    podaci["ulovi"] = [u.to_dict() for u in ulovi]
-    podaci["rekordni_ulov"] = rekord.to_dict() if rekord else None
-    return podaci
+    # Stranica je javna, pa korisnik može da bude i None.
+    return detalji_lokacije(lokacija, auth_veza.trenutni_korisnik())
 
 
 @locations_bp.get("/mine")

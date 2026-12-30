@@ -139,7 +139,23 @@ Pretraga i filteri rade u klijentu (`utils/pretraga.js`). Reke na karti su u `po
 | `DELETE /api/locations/<id>/favorite` | uklanja lokaciju iz omiljenih |
 | `GET /api/users/me/favorites` | omiljene lokacije prijavljenog korisnika |
 
-Sve rute traže prijavu. `GET /api/locations` i `GET /api/locations/<id>` vraćaju i `prosecna_ocena` i `broj_ocena`, a jedna lokacija i `broj_omiljenih`, `moja_ocena` i `omiljena`.
+Sve rute traže prijavu. `GET /api/locations` i `GET /api/locations/<id>` vraćaju i `prosecna_ocena` i `broj_ocena`, a jedna lokacija i `broj_omiljenih`, `moja_ocena`, `omiljena` i `prati`.
+
+## Praćenje lokacija i obaveštenja
+
+| Ruta | Opis |
+|---|---|
+| `POST /api/locations/<id>/follow` | korisnik počinje da prati lokaciju |
+| `DELETE /api/locations/<id>/follow` | prestaje da je prati |
+| `/ws/notifications?token=<JWT>` | WebSocket za obaveštenja uživo |
+
+Sve traže prijavu. Kad neko zabeleži ulov, poruku dobijaju svi koji prate tu lokaciju i imaju otvoren sajt, osim onoga ko je ulov zabeležio:
+
+```json
+{"tip": "nov_ulov", "ulov_id": 7, "location_id": 1, "lokacija": "Tisa kod Titela", "korisnik": "Ana Savić", "vrsta": "som", "tezina_kg": 12.5}
+```
+
+Obaveštenja se ne čuvaju, pa ih ne vidi ko tada nije na sajtu. Otvorene veze su u memoriji engine-a, zato gunicorn mora da ima jedan worker.
 
 ## Dnevnik ulova
 
@@ -240,4 +256,4 @@ Prognoza se osvežava kad istekne TTL. Uz nju se čuvaju i koordinate, pa stara 
 
 `services/izvestaj.py`: `pokreni_izvestaj(podaci)` pravi PDF u zasebnom procesu i odmah vraća id izveštaja. Kad proces završi, sam upisuje status u Redis, a klijent ga proverava na 2 sekunde.
 
-`services/scoring.py`: `pokreni_ocenjivanje(lokacija_id, koordinate)` u zasebnom procesu (`Process`) preuzima prognozu, a zatim `Pool.map` ocenjuje svaki dan u posebnom procesu. Rezultat se upisuje u Redis. Za istu lokaciju istovremeno radi samo jedan takav proces.
+`services/obrada_prognoze.py`: `pokreni_ocenjivanje(lokacija_id, koordinate)` u zasebnom procesu (`Process`) preuzima prognozu, a zatim `Pool.map` ocenjuje svaki dan u posebnom procesu. Rezultat se upisuje u Redis. Za istu lokaciju istovremeno radi samo jedan takav proces.

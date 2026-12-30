@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { jednaLokacija } from "../api/lokacije";
+import { jednaLokacija, urlSlikeLokacije } from "../api/lokacije";
 import { useAuth } from "../context/AuthContext";
+import { naNovUlov } from "../utils/novUlov";
 import { velikoSlovo } from "../utils/pretraga";
 import { datumUlova, mere } from "../utils/ulovi";
 import FormaUlova from "./FormaUlova";
@@ -20,9 +21,13 @@ export default function UloviLokacije({ lokacija: l, naPromenu }) {
       const nova = await jednaLokacija(l.id);
       naPromenu(l.id, { ulovi: nova.ulovi, rekordni_ulov: nova.rekordni_ulov });
     } catch {
-      postaviGresku("Promena je sačuvana, ali lista nije osvežena. Osvežite stranicu.");
+      postaviGresku("Lista ulova nije osvežena. Osvežite stranicu.");
     }
   }
+
+  useEffect(() => naNovUlov((ulov) => {
+    if (ulov.location_id === l.id) osvezi();
+  }));
 
   function sacuvan() {
     postaviDodaje(false);
@@ -43,11 +48,14 @@ export default function UloviLokacije({ lokacija: l, naPromenu }) {
       {dodaje && <FormaUlova idLokacije={l.id} naSacuvan={sacuvan} naOtkazi={() => postaviDodaje(false)} />}
       {greska && <p className="greska" role="alert">{greska}</p>}
       {rekord && (
-        <p className="savet rekord">
-          <span>Rekordni ulov</span>
-          <strong>{velikoSlovo(rekord.vrsta)}, {mere(rekord)}</strong>
-          <span>{rekord.korisnik} · {datumUlova(rekord.datum)}</span>
-        </p>
+        <div className="rekord">
+          {rekord.slika && <img src={urlSlikeLokacije(rekord.slika)} alt="" loading="lazy" />}
+          <p>
+            <span>Rekordni ulov</span>
+            <strong>{velikoSlovo(rekord.vrsta)}, {mere(rekord)}</strong>
+            <span>{rekord.korisnik} · {datumUlova(rekord.datum)}</span>
+          </p>
+        </div>
       )}
       {ulovi.length ? <ListaUlova ulovi={ulovi} osvezi={osvezi} /> : <p className="pomoc">Na ovoj lokaciji još nema zabeleženih ulova.</p>}
     </section>
