@@ -23,7 +23,8 @@ def _slike_naloga(korisnik):
     """Imena svih slika koje ostaju bez vlasnika kad se korisnik obriše."""
     # Sa lokacijama se brišu i ulovi drugih korisnika na njima.
     ulovi = korisnik.ulovi + [ulov for lokacija in korisnik.lokacije for ulov in lokacija.ulovi]
-    return [zapis.slika for zapis in (korisnik, *korisnik.lokacije, *ulovi)]
+    komentari = korisnik.komentari + [k for l in korisnik.lokacije for k in l.komentari]
+    return [zapis.slika for zapis in (korisnik, *korisnik.lokacije, *ulovi, *komentari)]
 
 
 def obrisi_nalog(korisnik):

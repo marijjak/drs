@@ -8,6 +8,8 @@ from routes.rangiranje import rangiranje_bp
 from routes.locations import locations_bp
 from routes.admin import admin_bp
 from routes.auth import auth_bp
+from routes.authors import authors_bp
+from routes.comments import comments_bp
 from routes.catches import catches_bp
 from routes.favorites import favorites_bp
 from routes.follows import follows_bp
@@ -46,6 +48,8 @@ def create_app(config_class=Config):
     )
     sock.init_app(app)
 
+    app.register_blueprint(authors_bp)
+    app.register_blueprint(comments_bp)
     app.register_blueprint(locations_bp)
     app.register_blueprint(rangiranje_bp)
     app.register_blueprint(health_bp)
