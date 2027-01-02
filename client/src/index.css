@@ -623,3 +623,24 @@ main > .admin { max-width: 1200px; }
   .obavestenja { right: 16px; bottom: 16px; }
   .redovi { padding-inline: 6px; }
 }
+
+.popularne { margin: 16px 24px; padding: 16px; border: 1px solid var(--jaka-linija); border-radius: 12px; background: var(--papir); }
+.popularne h2 { margin: 0; font-size: 1.15rem; }
+.popularne p { color: var(--tiho); margin: 8px 0 0; }
+.popularne ol { padding: 0; margin: 8px 0 0; }
+.popularne li, .autor-mesto { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; border-top: 1px solid var(--linija); overflow-wrap: anywhere; }
+.popularne a { flex: 1 1 160px; }
+.popularne li > span:last-child { color: var(--zuto); }
+.autor-javni header { display: flex; align-items: center; gap: 20px; margin: 32px 0; }
+.autor-javni header img { width: 84px; height: 84px; object-fit: cover; border-radius: 50%; }
+.autor-javni h1, .autor-javni p { margin: 0; overflow-wrap: anywhere; }
+.autor-javni dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 36px; }
+.autor-javni dl div, .komentari form { padding: 20px; background: var(--papir); border: 1px solid var(--linija); border-radius: 12px; }
+.autor-javni dt, .autor-mesto span, .komentari small { color: var(--tiho); }
+.autor-javni dd { margin: 6px 0 0; font: 700 1.4rem var(--naslov); overflow-wrap: anywhere; }
+.autor-mesto { justify-content: space-between; padding-block: 18px; }
+.komentari form { max-width: 720px; margin-bottom: 24px; }
+.komentari article { padding: 20px 0; border-top: 1px solid var(--linija); overflow-wrap: anywhere; }
+.komentari h3 { margin: 8px 0; }
+.komentari article p { white-space: pre-wrap; }
+.komentari img { max-width: 100%; max-height: 360px; border-radius: 10px; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { jednaLokacija, urlSlikeLokacije } from "../api/lokacije";
+import Komentari from "../components/Komentari";
 import OcenaIOmiljena from "../components/OcenaIOmiljena";
 import Prognoza from "../components/Prognoza";
 import Sifra from "../components/Sifra";
@@ -98,7 +99,7 @@ export default function Lokacija() {
             <ol>
               {koraci(l.tehnika).map((korak, i) => <li key={i}>{korak}</li>)}
             </ol>
-            <p>Zapisao autor {l.autor}, {new Date(l.datum_kreiranja).toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "long", year: "numeric" })}</p>
+            <p>Zapisao autor <Link to={"/autori/" + l.autor_id}>{l.autor}</Link>, {new Date(l.datum_kreiranja).toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "long", year: "numeric" })}</p>
           </section>
           <section>
             <h2>Oprema i mamci</h2>
@@ -120,6 +121,7 @@ export default function Lokacija() {
       </div>
 
       <UloviLokacije key={`ulovi-${l.id}`} lokacija={l} naPromenu={promeni} />
+      <Komentari key={l.id} id={l.id} korisnik={korisnik} />
     </article>
   );
 }
