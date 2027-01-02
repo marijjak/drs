@@ -37,6 +37,7 @@ beforeEach(() => {
   odgovori = {
     "GET /api/locations": { lokacije: [TISA] },
     "GET /api/locations/1": TISA,
+    "GET /api/locations/1/comments": { komentari: [] },
     "GET /api/users/me/favorites": { lokacije: [TISA] },
   };
   posaljiZahtev.mockReset().mockImplementation(async (metoda, putanja) => {

@@ -4,6 +4,7 @@ import { sacuvaneLokacije, sveLokacije, urlSlikeLokacije } from "../api/lokacije
 import Filteri from "../components/Filteri";
 import KartaReka from "../components/KartaReka";
 import Ocena from "../components/Ocena";
+import Popularne from "../components/Popularne";
 import Sifra from "../components/Sifra";
 import { IsecakKarte } from "../components/Vode";
 import { useAuth } from "../context/AuthContext";
@@ -41,6 +42,7 @@ export default function Lokacije() {
   const [parametri, postaviParametre] = useSearchParams();
   const [lokacije, postaviLokacije] = useState(sacuvaneLokacije);
   const [greska, postaviGresku] = useState("");
+  const [osvezeno, potvrdi] = useState(false);
   const [prelaz, postaviPrelaz] = useState(null);
   const lista = useRef(null);
 
@@ -56,6 +58,7 @@ export default function Lokacije() {
     postaviGresku("");
     try {
       postaviLokacije(await sveLokacije());
+      potvrdi(true);
     } catch (e) {
       postaviGresku(e.greska || "Lokacije nisu učitane.");
     }
@@ -94,6 +97,7 @@ export default function Lokacije() {
           ponisti={() => postaviParametre({}, { replace: true })}
           broj={lokacije && (ukljuceni ? `${prikazane.length} od ${lokacije.length} mesta` : brojLokacija(lokacije.length))} />
 
+        {osvezeno && lokacije?.length > 0 && <Popularne linkDo={linkDo} skriveno={ukljuceni} />}
         {greska && (
           <div className="prazno" role="alert">
             <p>{greska}</p>

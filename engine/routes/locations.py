@@ -95,6 +95,7 @@ def izmeni(lokacija):
 def obrisi(lokacija):
     # Sa lokacijom se brišu i njeni ulovi, pa i njihove slike.
     slike = [lokacija.slika] + [u.slika for u in lokacija.ulovi]
+    slike.extend(k.slika for k in lokacija.komentari)
     db.session.delete(lokacija)
     sacuvaj(slike)
     return "", 204

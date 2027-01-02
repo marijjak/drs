@@ -5,6 +5,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AdminKorisnici from "./pages/AdminKorisnici";
 import AdminPregled from "./pages/AdminPregled";
 import AdminZahtevi from "./pages/AdminZahtevi";
+import Autor from "./pages/Autor";
 import Lokacija from "./pages/Lokacija";
 import Lokacije from "./pages/Lokacije";
 import MojeLokacije from './pages/MojeLokacije';
@@ -21,6 +22,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Lokacije />} />
+          <Route path="/autori/:id" element={<Autor />} />
           <Route path="/lokacije/:id" element={<Lokacija />} />
           <Route path="/prijava" element={<Prijava />} />
           <Route path="/registracija" element={<Registracija />} />
